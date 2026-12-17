@@ -19,7 +19,7 @@ import java.util.logging.Logger;
 
 /**
  * {@code <oai-config model="…" [provider="…"] [id="…"] [deployment="…"] [guideline="…"] [temperature="…"]
- * [stash-in="story|caller"] [required="yes|no"] [receiver="…"]/>}: configures a model on an endpoint and keeps it
+ * [reasoning-effort="…"] [stash-in="story|caller"] [required="yes|no"] [receiver="…"]/>}: configures a model on an endpoint and keeps it
  * (a chat model and its streaming twin) where the other tags find it ({@link Utilities}).
  * <pre>{@code
  * <oai-provider id="openai-prod" api-key="openai-main"/>
@@ -41,6 +41,11 @@ import java.util.logging.Logger;
  *   <li>{@code guideline}: what every request to this model is told first, before the persona;</li>
  *   <li>{@code temperature}: how freely the model words its replies, a number from 0 up (0 to 2 for most endpoints);
  *   without it, the endpoint's default. A value that isn't such a number is logged and ignored;</li>
+ *   <li>{@code reasoning-effort}: how much a reasoning ("thinking") model reasons before it answers, sent as the
+ *   request's {@code reasoning_effort} as written: OpenAI takes {@code minimal}, {@code low}, {@code medium},
+ *   {@code high} (newer models also {@code none}); Ollama's {@code /v1} takes {@code none} to switch thinking off,
+ *   which can make a small local model answer in a second instead of half a minute. Without it, the endpoint's
+ *   default. A model that doesn't reason may refuse the parameter (the request fails and shows its fallback);</li>
  *   <li>{@code stash-in}: {@code story} (the default: the session's stash) or {@code caller} (the caller's stash: it
  *   follows the user from session to session; it still needs this tag in every new session, for its status);</li>
  *   <li>{@code required}: on (Magid's yes/no rule) for a story that can't run without this model: a status other than
@@ -101,6 +106,7 @@ public class ConfigTag extends MagidTag {
         }
         Provider provider = provider(element);
         String deployment = getAttributeAsString("deployment").strip();
+        String reasoningEffort = getAttributeAsString("reasoning-effort").strip();
 
         String temperatureText = getAttributeAsString(Constants.TEMPERATURE_ATTR);
         Double temperature = Utilities.parseTemperature(temperatureText);
@@ -117,7 +123,8 @@ public class ConfigTag extends MagidTag {
         } else if (!new ServerWideConfig(tagContext.pluginProps()).mayTry(provider.url())) {
             status = ModelStatus.NOT_FOUND;
         } else {
-            build(provider, model, deployment, temperature, where, modelId);
+            build(provider, model, deployment, temperature, reasoningEffort.isEmpty() ? null : reasoningEffort, where,
+                    modelId);
             status = ModelStatus.OK_STREAMING;
         }
 
@@ -164,8 +171,8 @@ public class ConfigTag extends MagidTag {
      * to itself, langchain4j looks its client up with the thread's context class loader, which on a Magid server is
      * not the pack's (it finds no client, or one of another loader's copy of langchain4j).
      */
-    private void build(Provider provider, String model, String deployment, Double temperature, String where,
-                       String modelId) {
+    private void build(Provider provider, String model, String deployment, Double temperature, String reasoningEffort,
+                       String where, String modelId) {
         String baseUrl = provider.baseUrl(model, deployment);
         String name = provider.modelName(model, deployment);
         Utilities.putModel(tagContext, where, modelId, OpenAiChatModel.builder()
@@ -177,6 +184,7 @@ public class ConfigTag extends MagidTag {
                 .timeout(provider.timeout())
                 .maxRetries(provider.maxRetries())
                 .temperature(temperature)
+                .reasoningEffort(reasoningEffort)
                 .build());
         Utilities.putStreamingModel(tagContext, where, modelId, OpenAiStreamingChatModel.builder()
                 .httpClientBuilder(JdkHttpClient.builder())
@@ -186,6 +194,7 @@ public class ConfigTag extends MagidTag {
                 .customQueryParams(provider.queryParams())
                 .timeout(provider.timeout())
                 .temperature(temperature)
+                .reasoningEffort(reasoningEffort)
                 .build());
     }
 

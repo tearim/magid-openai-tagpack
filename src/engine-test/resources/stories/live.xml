@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- LiveEndpointTest: a real endpoint, put in by the test in place of the %%…%% marks. -->
+<game>
+    <config>
+        <story-name>OpenAI pack: a live endpoint</story-name>
+        <extend with="magid-openai-pack" />
+    </config>
+    <actors>
+        <actor name="You" id="player" />
+    </actors>
+    <scenes>
+        <scene name="start" initial="true">
+            <on-entry>
+                <oai-provider id="live" type="%%TYPE%%" url="%%URL%%" %%KEY%% timeout="120s" max-retries="0" />
+                <oai-config provider="live" model="%%MODEL%%" receiver="$status" temperature="0"
+                            reasoning-effort="%%REASONING%%"
+                            guideline="Answer in plain text, in one short sentence." />
+                <oai-persona id="counter" rule="You only ever answer with digits." />
+            </on-entry>
+            <description>
+                STATUS: {status}
+            </description>
+            <choice title="ask@Ask" action="ask" />
+            <action id="ask">
+                <oai-reply request="What is two plus three? Answer with the digit only." persona="counter"
+                           receiver="$answer" status-receiver="$how" time-receiver="$ms" fallback="NO-ANSWER" />
+                <show>ANSWER: [{answer}] HOW: {how} MS: {ms}</show>
+            </action>
+        </scene>
+    </scenes>
+    <endings>
+        <ending><description>The end.</description></ending>
+        <victory><description>Victory.</description></victory>
+        <death><description>Death.</description></death>
+    </endings>
+</game>

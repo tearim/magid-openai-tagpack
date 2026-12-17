@@ -53,6 +53,8 @@ such as LM Studio, vLLM, llama.cpp's server or Ollama's own `/v1` endpoint.
 <oai-provider id="groq" type="generic" url="https://api.groq.com/openai/v1" api-key="groq-key" timeout="10s"/>
 
 <oai-config provider="openai" model="gpt-4o-mini" id="clerk" guideline="Do not use markdown." receiver="$clerk"/>
+<!-- a reasoning model on Ollama: reasoning-effort="none" switches its thinking off (seconds instead of a minute) -->
+<oai-config provider="lm" model="qwen3.5:4b" id="quick" reasoning-effort="none"/>
 <!-- or inline, without a provider -->
 <oai-config type="local" url="http://localhost:11434/v1" model="qwen3.5:4b" id="judge"/>
 ```
@@ -114,6 +116,11 @@ A story never holds a key. `api-key` names one, and the server looks the name up
   lets a key stand in the story, with a loud warning on every run. Treat such a key as public.
 - OpenAI, local and generic endpoints get `Authorization: Bearer <key>`; Azure endpoints get `api-key: <key>`.
 
+## Example
+
+`examples/butler/butler.xml`: a butler at the door of an old house answers your questions in character. It talks to
+a local Ollama out of the box (`ollama pull qwen3.5:4b`); the commented providers show OpenAI, Azure and Groq.
+
 ## Settings
 
 In `<plugins>/magid-openai-pack.properties`, as `-Dmagid.plugin.magid-openai-pack.<key>`, or as the environment
@@ -126,6 +133,17 @@ variable `MAGID_PLUGIN_MAGID__OPENAI__PACK_<KEY>` (upper case, `-` as `__`). The
 mvn test        # unit tests; the engine tests too where magid-core is in the local Maven repository
 mvn install     # the pack's jar; target/ is also the pack in its directory form, for a dev server
 ```
+
+Against a real endpoint (opt-in; the test prints what the model said):
+
+```bash
+mvn test -Dtest=LiveEndpointTest -Doai.live.url=http://localhost:11434/v1 -Doai.live.type=local \
+         -Doai.live.model=qwen3.5:4b -Doai.live.reasoning=none -Doai.live.example=true
+mvn test -Dtest=LiveEndpointTest -Doai.live.url=https://api.openai.com/v1 -Doai.live.model=gpt-4o-mini \
+         -Doai.live.key=openai-main -Dmagid.plugin.magid-openai-pack.openai-main=sk-...
+```
+
+The engine tests run on the `magid-core` in the local Maven repository: reinstall it after engine changes.
 
 `magid-api` comes from GitHub Packages (a token is needed even to read it) or from a local `mvn install` of
 github.com/tearim/magid-api.

@@ -190,6 +190,17 @@ class ConfigTagTest {
         }
 
         @Test
+        @DisplayName("reasoning-effort goes with every request as reasoning_effort; without it, none is sent")
+        void reasoningEffort() throws Exception {
+            configure(attrs("type", "local", "url", kit.url(), "model", "m", "reasoning-effort", "none", "max-retries", "0"));
+            assertEquals("none", ask("").json().path("reasoning_effort").asText());
+
+            configure(attrs("type", "local", "url", kit.url(), "model", "m", "max-retries", "0"));
+            JsonNode body = ask("").json();
+            assertTrue(body.path("reasoning_effort").isMissingNode(), body.toString());
+        }
+
+        @Test
         @DisplayName("max-retries: a failing request is sent max-retries + 1 times")
         void retries() {
             kit.chatStatus = 500;
