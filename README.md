@@ -4,8 +4,8 @@ A Magid tagpack that lets a MagidML story talk to any server speaking the **Open
 Completions API**: OpenAI itself, Azure OpenAI, Azure AI Foundry, Groq, OpenRouter, Together AI, and local servers
 such as LM Studio, vLLM, llama.cpp's server or Ollama's own `/v1` endpoint.
 
-**Status: in development (0.1.0-SNAPSHOT).** Endpoints, models, personas and replies work; the decision tags
-(`<oai-select>`, `<oai-filter>`) come next.
+**Status: in development (0.1.0-SNAPSHOT).** Endpoints, models, personas, replies and the decision tags
+(`<oai-select>`, `<oai-filter>`) work; release 0.1.0 is next.
 
 | | |
 |---|---|
@@ -35,7 +35,8 @@ such as LM Studio, vLLM, llama.cpp's server or Ollama's own `/v1` endpoint.
 | `<oai-config>` | configures a model, on a provider or inline; its status (`OK_STREAMING`, `NOT_FOUND`, `ERROR`) | built |
 | `<oai-reply>` | asks a model and shows its answer, streamed where the client takes streams | built |
 | `<oai-reset-model-info>` | lets the pack try an endpoint taken for dead again at once | built |
-| `<oai-select>`, `<oai-filter>` | let a model pick a category, or show and hide choices | planned |
+| `<oai-select>` | a model reads the player's input and picks one of the author's options | built |
+| `<oai-filter>` | a model reads the player's input and shows or hides the scene's choices | built |
 
 ## Endpoints
 
@@ -100,6 +101,45 @@ can't change its role or instructions. It makes injected instructions harder, no
 **Failures.** A reply to an endpoint taken for dead fails at once, without a request. No connection, a timeout and a
 5xx count against the circuit breaker; a refusal (wrong key, rate limit, bad request) doesn't. A 404 makes the model
 `NOT_FOUND`.
+
+## Decisions
+
+A decision routes the story: a model reads an input (usually what the player typed) and judges it by the author's
+rule. The answers go into symbols; nothing is printed.
+
+```xml
+<oai-select input="{answer}" receiver="$verdict" model-id="judge" time-receiver="$ms">
+    <oai-rule>Decide whether the answer is by a worthy person.</oai-rule>
+    <oai-option value="worthy"   when="they think of others' happiness"/>
+    <oai-option value="unworthy" when="they want things only for themselves"/>
+    <oai-option value="unsure"   when="you can't tell" default="yes"/>
+    <oai-flag   name="food"  when="the answer is about food or drink" receiver="$food"/>
+    <oai-assess name="anger" ask="how angry are they?" min="0" max="10" receiver="$anger"/>
+    <oai-assess name="mood"  ask="which mood speaks?" one-of="calm, greedy, angry" receiver="$mood"/>
+</oai-select>
+
+<oai-filter input="{answer}" rule="You triage messages sent to a bank's support desk.">
+    <oai-for-choice target="login"        show-when="they need help signing in"/>
+    <oai-for-choice target="wire"         show-when="they want to send money" hide-when="the payee may be sanctioned"/>
+    <oai-for-choice target="vault@cellar" hide-when="they are in a hurry" receiver="$doors"/>
+</oai-filter>
+```
+
+- **Where:** in an action or `<on-entry>`, once; not in a description.
+- **All or nothing:** if one value of the answer can't be used (not JSON, not an option, out of range), or the
+  request fails, no symbol is written and no choice changes. Give the receivers a value before the tag.
+- **No model, no decision:** a model that was never configured, isn't usable (`NOT_FOUND`, `ERROR`) or whose endpoint
+  is taken for dead stops the story, where `<oai-reply>` would show its fallback: an author who expects a decision
+  must not get a branch nobody chose.
+- **The filter** answers `show`, `hide` or `neither` for each choice (start a choice it should open with
+  `listed="false"`). Its counts, `opened,closed,unchanged;;` and the same for other scenes (e.g. `1,0,1;;0,1,0`), go
+  to every `receiver` of its `<oai-for-choice>`s. The model never sees a choice's key or a scene's name.
+- **The request:** the tag's prompt (`prompts/select.<model>.prompt.txt` or `.default.`, else built in) as the system
+  message, the input fenced with a nonce as the user message, an answer bound to a JSON schema, temperature 0, seed 0,
+  at most 256 tokens. OpenAI and Azure get the schema `strict`. A reasoning model reasons first: give its
+  `<oai-config>` `reasoning-effort="none"` (Ollama) or `"minimal"` (OpenAI), or the answer may be cut off.
+- **Debugging:** `debug-info="yes"` on a dev server logs the request, the time and the raw answer;
+  `debug-receiver="$x"` gets the time and the raw answer.
 
 ## API keys
 

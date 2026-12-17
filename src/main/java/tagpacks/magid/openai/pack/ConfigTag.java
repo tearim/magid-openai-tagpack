@@ -64,7 +64,7 @@ import java.util.logging.Logger;
  *   which fails and shows its fallback.</li>
  * </ul>
  * <p>
- * The status, guideline, model name and endpoint are kept in the session's stash whatever {@code stash-in} says. A
+ * The status, guideline, model name and endpoint (its URL and type) are kept in the session's stash whatever {@code stash-in} says. A
  * configuration that runs again with the same id replaces the models; one that ends with a status other than
  * {@link ModelStatus#OK_STREAMING} removes them. It runs in an action or {@code <on-entry>} and prints nothing.
  * </p>
@@ -131,6 +131,7 @@ public class ConfigTag extends MagidTag {
         Utilities.putModelAttribute(tagContext, modelId, Constants.STATUS_ATTR, status.name());
         Utilities.putModelAttribute(tagContext, modelId, Constants.MODEL_NAME, model);
         Utilities.putModelAttribute(tagContext, modelId, Constants.ENDPOINT_URL, provider.url());
+        Utilities.putModelAttribute(tagContext, modelId, Constants.ENDPOINT_TYPE, provider.type().xmlName());
         Utilities.putModelAttribute(tagContext, modelId, Constants.GUIDELINE_ATTR,
                 getAttributeAsString(Constants.GUIDELINE_ATTR));
 
@@ -185,6 +186,7 @@ public class ConfigTag extends MagidTag {
                 .maxRetries(provider.maxRetries())
                 .temperature(temperature)
                 .reasoningEffort(reasoningEffort)
+                .strictJsonSchema(provider.type().takesStrictSchema())
                 .build());
         Utilities.putStreamingModel(tagContext, where, modelId, OpenAiStreamingChatModel.builder()
                 .httpClientBuilder(JdkHttpClient.builder())

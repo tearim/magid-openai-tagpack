@@ -100,9 +100,8 @@ class LiveEndpointTest {
         return payload == null ? "" : payload.toString();
     }
 
-    @Test
-    @DisplayName("A real endpoint answers <oai-reply>: SUCCESS, an answer with a 5 in it")
-    void liveReply() throws IOException {
+    /** Loads {@code live.xml} with the endpoint of the system properties. */
+    private void loadLiveStory() throws IOException {
         String key = System.getProperty("oai.live.key", "");
         String story = Files.readString(STORIES.resolve("live.xml"))
                 .replace("%%URL%%", System.getProperty("oai.live.url"))
@@ -115,6 +114,12 @@ class LiveEndpointTest {
         stager = new SceneStager();
         new XmlBundleLoader(file.toAbsolutePath().toString(), "localhost", stager).parseXmlAndPrepareServer();
         stager.jumpTo("start");
+    }
+
+    @Test
+    @DisplayName("A real endpoint answers <oai-reply>: SUCCESS, an answer with a 5 in it")
+    void liveReply() throws IOException {
+        loadLiveStory();
 
         String opening = play("");
         assertTrue(opening.contains("STATUS: OK_STREAMING"), opening);
@@ -122,6 +127,22 @@ class LiveEndpointTest {
         System.out.println("[live] " + turn.replaceAll("\\s+", " "));
         assertTrue(turn.contains("HOW: SUCCESS"), turn);
         assertTrue(turn.matches("(?s).*ANSWER: \\[[^\\]]*5[^\\]]*\\].*"), turn);
+    }
+
+    @Test
+    @DisplayName("A real endpoint decides: <oai-select> with a flag and an assessment, <oai-filter> opening a choice")
+    void liveDecisions() throws IOException {
+        loadLiveStory();
+        play("");
+
+        String decided = play("decide");
+        System.out.println("[live decide] " + decided.replaceAll("\\s+", " "));
+        assertTrue(decided.contains("VERDICT: kind CHILD: true WARMTH: "), decided);
+
+        String triaged = play("triage");
+        System.out.println("[live triage] " + triaged.replaceAll("\\s+", " "));
+        assertTrue(triaged.contains("DOORS: 1,0,0;;0,0,0"), triaged);
+        assertTrue(play("").contains("\"command-name\":\"vault\""));
     }
 
     @Test

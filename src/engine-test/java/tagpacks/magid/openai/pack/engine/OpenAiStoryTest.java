@@ -117,7 +117,7 @@ class OpenAiStoryTest {
             bodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             byte[] body = ("{\"id\":\"c1\",\"object\":\"chat.completion\",\"created\":1,\"model\":\"m\","
                     + "\"choices\":[{\"index\":0,\"finish_reason\":\"stop\",\"message\":{\"role\":\"assistant\","
-                    + "\"content\":\"" + answer + "\"}}],\"usage\":{\"prompt_tokens\":1,\"completion_tokens\":1,"
+                    + "\"content\":\"" + answer.replace("\\", "\\\\").replace("\"", "\\\"") + "\"}}],\"usage\":{\"prompt_tokens\":1,\"completion_tokens\":1,"
                     + "\"total_tokens\":2}}").getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, body.length);
@@ -154,7 +154,8 @@ class OpenAiStoryTest {
 
         assertNotNull(pack);
         assertEquals("oai", pack.getPrefix());
-        for (String tag : List.of("persona", "provider", "config", "reset-model-info", "reply")) {
+        for (String tag : List.of("persona", "provider", "config", "reset-model-info", "reply", "select",
+                "filter")) {
             assertNotNull(pack.getTag(tag), tag);
         }
     }
@@ -211,6 +212,44 @@ class OpenAiStoryTest {
 
             String turn = play("ask");
             assertTrue(turn.contains("STORED: A long hall. (SUCCESS)"), turn);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    // ---- decisions ----
+
+    @Test
+    @DisplayName("<oai-select> in an action asks for a JSON answer and writes the chosen value")
+    void selectInAction() throws IOException {
+        List<String> bodies = new CopyOnWriteArrayList<>();
+        HttpServer server = fakeEndpoint("{\"category\":\"worthy\"}", bodies);
+        try {
+            loadFile(storyFor("decide.xml", server));
+            play("");
+
+            String turn = play("judge");
+            assertTrue(turn.contains("VERDICT: worthy"), turn);
+            assertTrue(bodies.getLast().contains("\"json_schema\""), bodies.getLast());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    @DisplayName("<oai-filter> shows a hidden choice of the scene, and the story reads its counts")
+    void filterShowsAChoice() throws IOException {
+        HttpServer server = fakeEndpoint("{\"c1\":\"show\"}", new CopyOnWriteArrayList<>());
+        try {
+            loadFile(storyFor("decide.xml", server));
+            String opening = play("");
+            assertTrue(opening.contains("\"command-name\":\"triage\""), opening);
+            assertFalse(opening.contains("\"command-name\":\"secret\""), opening);
+
+            String turn = play("triage");
+            assertTrue(turn.contains("DOORS: 1,0,0;;0,0,0"), turn);
+            String scene = play("");
+            assertTrue(scene.contains("\"command-name\":\"secret\""), scene);
         } finally {
             server.stop(0);
         }

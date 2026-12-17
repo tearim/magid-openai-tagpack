@@ -32,6 +32,15 @@ public enum ProviderType {
         return xmlName;
     }
 
+    /**
+     * Whether the endpoint takes a strict JSON schema ({@code "strict": true}), which guarantees an answer of the
+     * schema's shape: OpenAI's and Azure OpenAI's do. Foundry also hosts other makers' models, and local and generic
+     * servers may refuse the flag, so they get the schema without it (the pack checks every answer anyway).
+     */
+    public boolean takesStrictSchema() {
+        return this == OPENAI || this == AZURE;
+    }
+
     /** @return whether the endpoint is an Azure resource: the key goes in the {@code api-key} header */
     public boolean isAzure() {
         return this == AZURE || this == MICROSOFT_FOUNDRY;

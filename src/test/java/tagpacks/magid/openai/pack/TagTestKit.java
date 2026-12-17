@@ -1,5 +1,7 @@
 package tagpacks.magid.openai.pack;
 
+import com.zarterstein.magid.api.som.ChoiceInterface;
+import com.zarterstein.magid.api.som.SceneInterface;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
@@ -130,6 +132,8 @@ final class TagTestKit {
     final Map<String, Object> symbols = new HashMap<>();
     /** The texts tags narrated. */
     final List<String> narrated = new ArrayList<>();
+    /** The scenes' choices: scene id → choice key → whether it is hidden. The current scene is {@code hall}. */
+    final Map<String, Map<String, Boolean>> scenes = new HashMap<>();
     /** Whether the Magid server is a dev server. */
     boolean devMode = false;
     /** The stream a tag gets when it opens one; {@code null} for a client that takes no streamed texts. */
@@ -246,6 +250,7 @@ final class TagTestKit {
                 (proxy, method, args) -> switch (method.getName()) {
                     case "narrate" -> { narrated.add(String.valueOf(args[0])); yield null; }
                     case "currentSceneId" -> "hall";
+                    case "scene" -> Optional.ofNullable(scenes.get((String) args[0])).map(choices -> scene(choices));
                     default -> throw new UnsupportedOperationException(method.getName());
                 });
         return (TagContext) Proxy.newProxyInstance(loader, new Class<?>[]{TagContext.class},
@@ -266,6 +271,24 @@ final class TagTestKit {
                 });
     }
 
+    /** A scene of {@link #scenes}: its choices can be found, shown and hidden. */
+    private static SceneInterface scene(Map<String, Boolean> choices) {
+        ClassLoader loader = TagTestKit.class.getClassLoader();
+        return (SceneInterface) Proxy.newProxyInstance(loader, new Class<?>[]{SceneInterface.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "choice" -> Optional.ofNullable(choices.containsKey((String) args[0]) ? (String) args[0] : null)
+                            .map(trigger -> (ChoiceInterface) Proxy.newProxyInstance(loader,
+                                    new Class<?>[]{ChoiceInterface.class}, (p, m, a) -> switch (m.getName()) {
+                                        case "getTrigger" -> trigger;
+                                        case "isHidden" -> choices.get(trigger);
+                                        case "hide" -> { choices.put(trigger, true); yield null; }
+                                        case "show" -> { choices.put(trigger, false); yield null; }
+                                        default -> throw new UnsupportedOperationException(m.getName());
+                                    }));
+                    default -> throw new UnsupportedOperationException(method.getName());
+                });
+    }
+
     /**
      * An element as the engine hands it to a tag.
      *
@@ -274,6 +297,18 @@ final class TagTestKit {
      * @param children   its child elements
      */
     static TagElement element(String name, Map<String, String> attributes, TagElement... children) {
+        return element(name, "", attributes, children);
+    }
+
+    /**
+     * An element with text, as the engine hands it to a tag.
+     *
+     * @param name       its full name, e.g. {@code oai-rule}
+     * @param text       its text
+     * @param attributes its attributes
+     * @param children   its child elements
+     */
+    static TagElement element(String name, String text, Map<String, String> attributes, TagElement... children) {
         String localName = name.substring(name.indexOf('-') + 1);
         List<TagNode> nodes = new ArrayList<>(List.of(children));
         return (TagElement) Proxy.newProxyInstance(TagTestKit.class.getClassLoader(), new Class<?>[]{TagElement.class},
@@ -283,7 +318,7 @@ final class TagTestKit {
                     case "hasAttribute" -> attributes.containsKey((String) args[0]);
                     case "attribute" -> attributes.getOrDefault((String) args[0], "");
                     case "attributeNames" -> attributes.keySet();
-                    case "text" -> "";
+                    case "text" -> text;
                     case "children" -> new ArrayList<>(nodes);
                     case "toString" -> "<" + name + ">";
                     default -> null;

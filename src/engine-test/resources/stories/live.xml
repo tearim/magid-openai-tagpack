@@ -21,6 +21,27 @@
                 STATUS: {status}
             </description>
             <choice title="ask@Ask" action="ask" />
+            <choice title="decide@Decide" action="decide" />
+            <choice title="triage@Triage" action="triage" />
+            <choice title="vault@Open the vault" action="ask" listed="false" />
+            <action id="decide">
+                <oai-select input="I gave my last coat to a freezing child, and I would do it again." receiver="$verdict"
+                            time-receiver="$dms">
+                    <oai-rule>Decide whether the speaker is a kind person.</oai-rule>
+                    <oai-option value="kind" when="they help others at their own cost" />
+                    <oai-option value="selfish" when="they care only for themselves" />
+                    <oai-flag name="child" when="a child is mentioned" receiver="$child" />
+                    <oai-assess name="warmth" ask="how warm-hearted is the speaker?" min="0" max="10" receiver="$warmth" />
+                </oai-select>
+                <show>VERDICT: {verdict} CHILD: {child} WARMTH: {warmth} MS: {dms}</show>
+            </action>
+            <action id="triage">
+                <oai-filter input="I need to get money out of the vault, right now!" rule="Which doors fit what the player wants?"
+                            debug-info="no">
+                    <oai-for-choice target="vault" show-when="they want money or the vault" receiver="$doors" />
+                </oai-filter>
+                <show>DOORS: {doors}</show>
+            </action>
             <action id="ask">
                 <oai-reply request="What is two plus three? Answer with the digit only." persona="counter"
                            receiver="$answer" status-receiver="$how" time-receiver="$ms" fallback="NO-ANSWER" />
