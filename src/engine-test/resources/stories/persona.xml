@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The pack in the engine (OpenAiStoryTest): <oai-persona> keeps a rule that the description prints. -->
+<game>
+    <config>
+        <story-name>OpenAI pack: persona</story-name>
+        <extend with="magid-openai-pack" />
+    </config>
+    <actors>
+        <actor name="You" id="player" />
+    </actors>
+    <scenes>
+        <scene name="start" initial="true">
+            <on-entry>
+                <declare var="role" value="butler" />
+                <oai-persona id="butler" rule="You are a {role}. You answer politely." />
+            </on-entry>
+            <description>
+                PERSONA: {^ai-persona/butler}
+            </description>
+            <choice title="stern@Make the butler stern" action="stern" />
+            <action id="stern">
+                <oai-persona id="butler" rule="You are a stern butler." />
+                <show>NOW: {^ai-persona/butler}</show>
+            </action>
+        </scene>
+    </scenes>
+    <endings>
+        <ending><description>The end.</description></ending>
+        <victory><description>Victory.</description></victory>
+        <death><description>Death.</description></death>
+    </endings>
+</game>

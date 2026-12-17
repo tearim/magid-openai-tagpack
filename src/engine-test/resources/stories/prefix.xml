@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The pack under a story's own prefix (OpenAiStoryTest): <extend as="ai"/>, so its tags read <ai-…>. -->
+<game>
+    <config>
+        <story-name>OpenAI pack under another prefix</story-name>
+        <extend with="magid-openai-pack" as="ai" />
+    </config>
+    <actors>
+        <actor name="You" id="player" />
+    </actors>
+    <scenes>
+        <scene name="start" initial="true">
+            <on-entry>
+                <ai-persona id="clerk" rule="You are a clerk." />
+            </on-entry>
+            <description>
+                PERSONA: {^ai-persona/clerk}
+            </description>
+        </scene>
+    </scenes>
+    <endings>
+        <ending><description>The end.</description></ending>
+        <victory><description>Victory.</description></victory>
+        <death><description>Death.</description></death>
+    </endings>
+</game>
