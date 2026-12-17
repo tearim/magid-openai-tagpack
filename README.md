@@ -4,7 +4,8 @@ A Magid tagpack that lets a MagidML story talk to any server speaking the **Open
 Completions API**: OpenAI itself, Azure OpenAI, Azure AI Foundry, Groq, OpenRouter, Together AI, and local servers
 such as LM Studio, vLLM, llama.cpp's server or Ollama's own `/v1` endpoint.
 
-**Status: in development (0.1.0-SNAPSHOT).** The pack loads and its first tag works; the model tags follow.
+**Status: in development (0.1.0-SNAPSHOT).** Endpoints, models and personas are configured; asking a model
+(`<oai-reply>`) comes next.
 
 | | |
 |---|---|
@@ -30,11 +31,52 @@ such as LM Studio, vLLM, llama.cpp's server or Ollama's own `/v1` endpoint.
 | Tag | What it does | State |
 |---|---|---|
 | `<oai-persona id rule>` | defines a persona, the role a model plays; the story can print it as `{^ai-persona/<id>}` (shared with the Ollama pack's `<olla-persona>`) | built |
-| `<oai-provider>` | declares an endpoint: URL, type (`openai`, `azure`, `microsoft-foundry`, `local`, `generic`), key name, timeout | planned |
-| `<oai-config>` | configures a model, on a provider or inline | planned |
+| `<oai-provider>` | declares an endpoint: URL, type (`openai`, `azure`, `microsoft-foundry`, `local`, `generic`), key name, timeout | built |
+| `<oai-config>` | configures a model, on a provider or inline; its status (`OK_STREAMING`, `NOT_FOUND`, `ERROR`) | built |
 | `<oai-reply>` | asks a model and shows its answer, streamed where the client takes streams | planned |
-| `<oai-reset-model-info>` | lets the pack try an endpoint taken for dead again at once | planned |
+| `<oai-reset-model-info>` | lets the pack try an endpoint taken for dead again at once | built |
 | `<oai-select>`, `<oai-filter>` | let a model pick a category, or show and hide choices | planned |
+
+## Endpoints
+
+```xml
+<!-- OpenAI: the url may be left out -->
+<oai-provider id="openai" api-key="openai-main"/>
+<!-- Azure OpenAI or Azure AI Foundry: the v1 API (<url>/openai/v1), the key in the api-key header -->
+<oai-provider id="azure" type="azure" url="https://my-resource.openai.azure.com" api-key="azure-main"/>
+<!-- the same with Azure's dated API: <url>/openai/deployments/<deployment>?api-version=… -->
+<oai-provider id="azure-old" type="azure" url="https://my-resource.openai.azure.com" api-key="azure-main"
+              api-version="2024-10-21" deployment="my-gpt4o"/>
+<!-- a local server: no key -->
+<oai-provider id="lm" type="local" url="http://localhost:1234/v1"/>
+<!-- any other OpenAI-compatible endpoint -->
+<oai-provider id="groq" type="generic" url="https://api.groq.com/openai/v1" api-key="groq-key" timeout="10s"/>
+
+<oai-config provider="openai" model="gpt-4o-mini" id="clerk" guideline="Do not use markdown." receiver="$clerk"/>
+<!-- or inline, without a provider -->
+<oai-config type="local" url="http://localhost:11434/v1" model="qwen3.5:4b" id="judge"/>
+```
+
+Configuring sends no request: an OpenAI-compatible endpoint can't say whether it has a model without spending one.
+A model is `OK_STREAMING` when its endpoint is usable, `ERROR` when its provider has no usable `url`, and
+`NOT_FOUND` while its endpoint is taken for dead after failed requests in a row (the circuit breaker, shared by the
+whole Magid server; `<oai-reset-model-info url="…"/>` forgets it). `required="yes"` stops the story for a model that
+isn't `OK_STREAMING`.
+
+## API keys
+
+A story never holds a key. `api-key` names one, and the server looks the name up in the pack's settings: for
+`api-key="openai-main"`, the environment variable `MAGID_PLUGIN_MAGID__OPENAI__PACK_OPENAI__MAIN` (or
+`-Dmagid.plugin.magid-openai-pack.openai-main`).
+
+- The value is `<host>;<key>`, e.g. `my-resource.openai.azure.com;abc123`; a value without a host is a key for
+  `api.openai.com`. The key goes only to that host, compared whole.
+- Only over `https`, except to this machine (`localhost`, `127.0.0.1`, `[::1]`).
+- A name the settings don't have stops the story ("POSSIBLE API KEY LEAKAGE!"): it looks like a key pasted into
+  the story. No message repeats a key.
+- On a dev server only, `i-know-that-i-might-leak-api-key-publicly-and-i-am-willing-to-take-the-risk="tRuEeE!"`
+  lets a key stand in the story, with a loud warning on every run. Treat such a key as public.
+- OpenAI, local and generic endpoints get `Authorization: Bearer <key>`; Azure endpoints get `api-key: <key>`.
 
 ## Settings
 

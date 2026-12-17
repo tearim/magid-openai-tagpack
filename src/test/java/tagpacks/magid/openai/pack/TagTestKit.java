@@ -1,5 +1,9 @@
 package tagpacks.magid.openai.pack;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
 import com.zarterstein.magid.api.access.AccessLevel;
 import com.zarterstein.magid.api.access.Caller;
 import com.zarterstein.magid.api.access.CallerStash;
@@ -15,7 +19,11 @@ import com.zarterstein.magid.api.tags.TagContext;
 import com.zarterstein.magid.api.tags.TagElement;
 import com.zarterstein.magid.api.tags.TagNode;
 
+import java.io.IOException;
+import java.io.OutputStream;
 import java.lang.reflect.Proxy;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -23,11 +31,17 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
 
 /**
- * What a tag's unit test needs around the tag: a story to run in, as a {@link TagContext} whose symbols and narrated
- * texts the test can read, and elements as the engine hands them to a tag.
+ * What a tag's unit test needs around the tag: a fake OpenAI-compatible endpoint, and a story to run in.
+ * <p>
+ * The endpoint ({@link HttpServer}, on a free local port, {@link #url()}) answers {@code POST …/chat/completions}
+ * with {@link #chatAnswer}, whole or, when the request asks for a stream, as server-sent events ({@link #tokens}),
+ * and records every request ({@link #requests}). The story is a {@link TagContext} whose symbols, narrated texts and
+ * pack settings ({@link #settings}) the test can read and set.
+ * </p>
  *
  * @author Mark-Marion Gondelman (Orchestration)
  * @author Code: Claude Code (human-supervised agentic implementation, after magid-ollama-pack's test kit)
@@ -59,13 +73,128 @@ final class TagTestKit {
         @Override public Object run(String script) { return script; }
     };
 
+    static final ObjectMapper JSON = new ObjectMapper();
+
+    /** A request the fake endpoint got: its path, query, headers (names in lower case) and body. */
+    record Request(String method, String path, String query, Map<String, String> headers, String body) {
+        JsonNode json() throws IOException {
+            return JSON.readTree(body);
+        }
+    }
+
+    // ─── the fake endpoint ───────────────────────────────────────────────────
+
+    /** The text of the model's answer. */
+    volatile String chatAnswer = "Hello.";
+    /** A streamed answer's pieces; empty for {@link #chatAnswer} in one piece. */
+    volatile List<String> tokens = List.of();
+    /** The HTTP status of a chat; not 200 for a failing endpoint. */
+    volatile int chatStatus = 200;
+    /** How long the endpoint waits before it answers, in milliseconds. */
+    volatile long delayMs = 0;
+    /** The requests the endpoint got, in order. */
+    final List<Request> requests = new CopyOnWriteArrayList<>();
+
+    private final HttpServer server;
+
+    // ─── the story ───────────────────────────────────────────────────────────
+
+    /** The pack's settings, as {@code TagContext.pluginProps()} gives them. */
+    final Map<String, String> settings = new HashMap<>();
     final MapStash story = new MapStash();
     final Map<String, Object> symbols = new HashMap<>();
     /** The texts tags narrated. */
     final List<String> narrated = new ArrayList<>();
     /** Whether the Magid server is a dev server. */
     boolean devMode = false;
-    final TagContext context = context();
+    final TagContext context;
+
+    TagTestKit() {
+        try {
+            server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        server.createContext("/", this::serve);
+        server.start();
+        context = context();
+    }
+
+    /** Stops the fake endpoint. */
+    void stop() {
+        server.stop(0);
+    }
+
+    /** @return the fake endpoint's address, e.g. {@code http://127.0.0.1:50123} */
+    String url() {
+        return "http://127.0.0.1:" + server.getAddress().getPort();
+    }
+
+    /** @return the last request the endpoint got */
+    Request lastRequest() {
+        return requests.getLast();
+    }
+
+    private void serve(HttpExchange exchange) throws IOException {
+        Map<String, String> headers = new HashMap<>();
+        exchange.getRequestHeaders().forEach((name, values) ->
+                headers.put(name.toLowerCase(Locale.ROOT), String.join(",", values)));
+        String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+        requests.add(new Request(exchange.getRequestMethod(), exchange.getRequestURI().getPath(),
+                exchange.getRequestURI().getRawQuery(), headers, body));
+        if (delayMs > 0) {
+            try {
+                Thread.sleep(delayMs);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        int status = 200;
+        String contentType = "application/json";
+        String answer;
+        if (!exchange.getRequestURI().getPath().endsWith("/chat/completions")) {
+            status = 404;
+            answer = "{\"error\":{\"message\":\"not found\"}}";
+        } else if (chatStatus != 200) {
+            status = chatStatus;
+            answer = "{\"error\":{\"message\":\"the fake endpoint fails\",\"type\":\"test\"}}";
+        } else if (!body.isBlank() && JSON.readTree(body).path("stream").asBoolean(false)) {
+            contentType = "text/event-stream";
+            answer = streamedAnswer();
+        } else {
+            answer = JSON.writeValueAsString(Map.of("id", "c1", "object", "chat.completion", "created", 1,
+                    "model", "m",
+                    "choices", List.of(Map.of("index", 0, "finish_reason", "stop",
+                            "message", Map.of("role", "assistant", "content", chatAnswer))),
+                    "usage", Map.of("prompt_tokens", 1, "completion_tokens", 1, "total_tokens", 2)));
+        }
+        byte[] bytes = answer.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().add("Content-Type", contentType);
+        exchange.sendResponseHeaders(status, bytes.length);
+        try (OutputStream out = exchange.getResponseBody()) {
+            out.write(bytes);
+        }
+    }
+
+    /** The answer as an OpenAI endpoint streams it: an event per piece, a closing chunk, then {@code [DONE]}. */
+    private String streamedAnswer() throws IOException {
+        StringBuilder events = new StringBuilder();
+        for (String token : tokens.isEmpty() ? List.of(chatAnswer) : tokens) {
+            events.append("data: ").append(JSON.writeValueAsString(chunk(Map.of("content", token), null))).append("\n\n");
+        }
+        events.append("data: ").append(JSON.writeValueAsString(chunk(Map.of(), "stop"))).append("\n\n");
+        events.append("data: [DONE]\n\n");
+        return events.toString();
+    }
+
+    private static Map<String, Object> chunk(Map<String, String> delta, String finishReason) {
+        Map<String, Object> choice = new HashMap<>();
+        choice.put("index", 0);
+        choice.put("delta", delta);
+        choice.put("finish_reason", finishReason);
+        return Map.of("id", "c1", "object", "chat.completion.chunk", "created", 1, "model", "m",
+                "choices", List.of(choice));
+    }
 
     private TagContext context() {
         MapStash callers = new MapStash();
@@ -96,7 +225,7 @@ final class TagTestKit {
                 (proxy, method, args) -> switch (method.getName()) {
                     case "stash" -> story;
                     case "caller" -> caller;
-                    case "pluginProps" -> PluginPropsInterface.NONE;
+                    case "pluginProps" -> (PluginPropsInterface) settings::getOrDefault;
                     case "pluginResources" -> PluginResources.NONE;
                     case "isDevMode" -> devMode;
                     case "isEnabled" -> "yes".equalsIgnoreCase((String) args[0]) || "true".equalsIgnoreCase((String) args[0]);

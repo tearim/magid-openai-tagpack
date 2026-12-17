@@ -2,6 +2,7 @@ package tagpacks.magid.openai.pack;
 
 import com.zarterstein.magid.api.tags.MissingTagAttributeException;
 import com.zarterstein.magid.api.tags.TagProcessorResult;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -18,6 +19,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class PersonaTagTest {
 
     private final TagTestKit kit = new TagTestKit();
+
+    @AfterEach
+    void stopEndpoint() {
+        kit.stop();
+    }
 
     @Test
     @DisplayName("The rule is kept as ^ai-persona/<id>")

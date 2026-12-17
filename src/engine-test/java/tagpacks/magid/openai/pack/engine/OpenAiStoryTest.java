@@ -105,13 +105,15 @@ class OpenAiStoryTest {
     // ---- discovery ----
 
     @Test
-    @DisplayName("The engine accepts the pack under the prefix oai, with its tag persona")
+    @DisplayName("The engine accepts the pack under the prefix oai, with its tags")
     void packIsDiscovered() {
         TagPack pack = TagPackRegistry.getTagPack(PACK_ID);
 
         assertNotNull(pack);
         assertEquals("oai", pack.getPrefix());
-        assertNotNull(pack.getTag("persona"));
+        for (String tag : List.of("persona", "provider", "config", "reset-model-info")) {
+            assertNotNull(pack.getTag(tag), tag);
+        }
     }
 
     @Test
@@ -120,6 +122,18 @@ class OpenAiStoryTest {
         Class<?> persona = TagPackRegistry.getTagPack(PACK_ID).getTag("persona").tagClass();
 
         assertSame(directory.packLoader(directory.tagPacks().getFirst()), persona.getClassLoader());
+    }
+
+    // ---- providers and models ----
+
+    @Test
+    @DisplayName("<oai-provider> and <oai-config> in on-entry: a usable model is OK_STREAMING, one without url ERROR")
+    void providerAndConfig() {
+        load("config.xml");
+
+        String turn = play("");
+        assertTrue(turn.contains("CLERK: OK_STREAMING"), turn);
+        assertTrue(turn.contains("BROKEN: ERROR"), turn);
     }
 
     // ---- persona ----

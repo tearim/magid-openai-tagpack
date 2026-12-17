@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The pack in the engine (OpenAiStoryTest): <oai-provider> and <oai-config> in on-entry; the statuses come back
+     through receiver. Nothing is sent: configuring asks no endpoint. -->
+<game>
+    <config>
+        <story-name>OpenAI pack: providers and models</story-name>
+        <extend with="magid-openai-pack" />
+    </config>
+    <actors>
+        <actor name="You" id="player" />
+    </actors>
+    <scenes>
+        <scene name="start" initial="true">
+            <on-entry>
+                <oai-provider id="lm" type="local" url="http://127.0.0.1:9/v1" timeout="2s" />
+                <oai-config provider="lm" model="qwen" id="clerk" receiver="$clerk_status" />
+                <oai-config type="generic" model="m" id="broken" receiver="$broken_status" />
+            </on-entry>
+            <description>
+                CLERK: {clerk_status}<br />
+                BROKEN: {broken_status}
+            </description>
+        </scene>
+    </scenes>
+    <endings>
+        <ending><description>The end.</description></ending>
+        <victory><description>Victory.</description></victory>
+        <death><description>Death.</description></death>
+    </endings>
+</game>

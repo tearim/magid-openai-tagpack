@@ -3,8 +3,8 @@ package tagpacks.magid.openai.pack;
 import com.zarterstein.magid.api.symbols.SymbolRef;
 
 /**
- * The pack's names: its id, and the reference category of the personas. More arrive with the tags that need them
- * (the models' statuses, the stash keys, the settings).
+ * The pack's names and defaults: its id, the models' statuses, the stash keys, the attributes, and the settings with
+ * the defaults that hold when the pack's settings don't set them, so the pack works with no settings at all.
  *
  * @author Mark-Marion Gondelman (Creator, Code)
  * @author Refactoring: Claude Code (human-supervised agentic refactoring: adapted from magid-ollama-pack)
@@ -13,6 +13,72 @@ public final class Constants {
 
     /** The pack's id, as a story names it in {@code <extend with="magid-openai-pack"/>} and as its settings start. */
     public static final String PACK_ID = "magid-openai-pack";
+
+    /**
+     * What {@code <oai-config>} found out about a model, kept as its setting {@link #STATUS_ATTR} (by name) and given
+     * to the story through {@code <oai-config receiver="…">}. A model id with no status was never configured: the tags
+     * that ask a model stop the story for it. A configured model that can't answer ({@link #NOT_FOUND},
+     * {@link #ERROR}) doesn't stop the story: its replies show their {@code fallback}, unless
+     * {@code <oai-config required>} stopped the story already.
+     */
+    public enum ModelStatus {
+        /** The configuration is valid and the endpoint isn't taken for dead: the model may be asked, and may stream. */
+        OK_STREAMING,
+        /** The endpoint is taken for dead (failed requests in a row), or the endpoint said it has no such model. */
+        NOT_FOUND,
+        /** The configuration can't work: no usable URL for the endpoint's type. */
+        ERROR
+    }
+
+    // ─── attributes ──────────────────────────────────────────────────────────
+
+    /** {@code temperature}: of {@code <oai-config>} (the model's) and of {@code <oai-reply>} (one reply's). */
+    public static final String TEMPERATURE_ATTR = "temperature";
+    /** The setting and the attribute of {@code <oai-config>}: what every request to the model is told first. */
+    public static final String GUIDELINE_ATTR = "guideline";
+    /** The setting that holds a model's {@link ModelStatus}, by name. */
+    public static final String STATUS_ATTR = "status";
+    /** The setting that holds a model's name at its endpoint, e.g. {@code gpt-4o-mini} (prompt files are chosen by it). */
+    public static final String MODEL_NAME = "model-name";
+    /** The setting that holds the URL a model's requests go to (the circuit breaker counts its failures by it). */
+    public static final String ENDPOINT_URL = "endpoint-url";
+
+    // ─── stash keys ──────────────────────────────────────────────────────────
+
+    /** The stash key of the default model; a named one adds {@code /<id>}. Starts with the pack's id. */
+    public static final String MODEL_PREFIX = PACK_ID + "/model";
+    /** The session-stash key of a provider: {@code magid-openai-pack/provider/<id>}. */
+    public static final String PROVIDER_PREFIX = PACK_ID + "/provider/";
+    /** Between a model's key and the name of one of its settings: {@code magid-openai-pack/model/gpt:guideline}. */
+    public static final String MODEL_SETTING_SEPARATOR = ":";
+    /** The name a model's streaming twin is kept under, after {@link #MODEL_SETTING_SEPARATOR}. */
+    public static final String STREAMING = "streaming";
+    /** A model id's prefix for a model in the caller's stash: {@code caller:gpt}. */
+    public static final String CALLER_STASH = "caller:";
+    /** A model id's prefix for a model in the session's stash: {@code story:gpt}. */
+    public static final String STORY_STASH = "story:";
+
+    // ─── settings ────────────────────────────────────────────────────────────
+    // Each key is also an environment variable: MAGID_PLUGIN_MAGID__OPENAI__PACK_<KEY>, upper case, '-' as "__".
+
+    /** The setting: failed requests in a row after which an endpoint's URL is taken for dead. */
+    public static final String CFGK_PER_URL_ATTEMPTS = "per-url-attempts";
+    /** {@link #CFGK_PER_URL_ATTEMPTS} when unset. */
+    public static final int DEFAULT_PER_URL_ATTEMPTS = 3;
+    /** The setting: how long a dead URL isn't tried, in milliseconds; then it is tried once. */
+    public static final String CFGK_WAIT_TILL_REVIVE = "wait-till-revive-url-ms";
+    /** {@link #CFGK_WAIT_TILL_REVIVE} when unset. */
+    public static final long DEFAULT_WAIT_TILL_REVIVE = 60_000;
+    /** The setting: how often a failed request (not a stream) is sent again, when the provider sets no {@code max-retries}. */
+    public static final String CFGK_QUERY_MAX_RETRIES = "query-max-retries";
+    /** {@link #CFGK_QUERY_MAX_RETRIES} when unset: langchain4j's own default. */
+    public static final int DEFAULT_QUERY_MAX_RETRIES = 2;
+    /** The setting: how long a request may take, in milliseconds, when the provider sets no {@code timeout}. */
+    public static final String CFGK_QUERY_TIMEOUT = "query-timeout-ms";
+    /** {@link #CFGK_QUERY_TIMEOUT} when unset, not a whole number or not above 0: thirty seconds. */
+    public static final long DEFAULT_QUERY_TIMEOUT_MS = 30_000;
+
+    // ─── personas ────────────────────────────────────────────────────────────
 
     /**
      * The reference category of the personas: {@code ^ai-persona/}. The Ollama pack keeps its personas there too, so
