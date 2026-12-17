@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The pack in the engine (OpenAiStoryTest): <oai-reply> asks the test's fake endpoint, whose address the test puts
+     in place of %%URL%%. -->
+<game>
+    <config>
+        <story-name>OpenAI pack: replies</story-name>
+        <extend with="magid-openai-pack" />
+    </config>
+    <actors>
+        <actor name="You" id="player" />
+    </actors>
+    <scenes>
+        <scene name="start" initial="true">
+            <on-entry>
+                <declare var="question" value="Who are you?" />
+                <oai-provider id="fake" type="local" url="%%URL%%/v1" max-retries="0" timeout="5s" />
+                <oai-config provider="fake" model="m" guideline="Do not use markdown." />
+                <oai-persona id="butler" rule="You are a butler." />
+            </on-entry>
+            <description>
+                REPLY: <oai-reply request="{question}" persona="butler" fallback="SILENCE" status-receiver="$how" />
+            </description>
+            <choice title="ask@Ask quietly" action="ask" />
+            <action id="ask">
+                <oai-reply request="Describe the hall." receiver="$hall" status-receiver="$hall_status" fence="no" />
+                <show>STORED: {hall} ({hall_status})</show>
+            </action>
+        </scene>
+    </scenes>
+    <endings>
+        <ending><description>The end.</description></ending>
+        <victory><description>Victory.</description></victory>
+        <death><description>Death.</description></death>
+    </endings>
+</game>

@@ -1,5 +1,6 @@
 package tagpacks.magid.openai.pack.engine;
 
+import com.sun.net.httpserver.HttpServer;
 import com.zarterstein.magid.ParametrizedInvocation;
 import com.zarterstein.magid.SceneStager;
 import com.zarterstein.magid.StoryCommands;
@@ -17,11 +18,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -46,6 +51,10 @@ class OpenAiStoryTest {
 
     @TempDir
     Path plugins;
+
+    /** Where a story written by {@link #storyFor} lives: the engine reads a story's whole directory as its bundle. */
+    @TempDir
+    Path storyDir;
 
     private Map<String, TagPack> savedPacks;
     private PluginDirectory directory;
@@ -89,10 +98,44 @@ class OpenAiStoryTest {
     }
 
     private void load(String story) {
+        loadFile(STORIES.resolve(story));
+    }
+
+    private void loadFile(Path story) {
         stager = new SceneStager();
-        new XmlBundleLoader(STORIES.resolve(story).toAbsolutePath().toString(), "localhost", stager)
-                .parseXmlAndPrepareServer();
+        new XmlBundleLoader(story.toAbsolutePath().toString(), "localhost", stager).parseXmlAndPrepareServer();
         stager.jumpTo("start");
+    }
+
+    /**
+     * Starts a fake OpenAI-compatible endpoint on a free local port that answers every chat with {@code answer} and
+     * records the requests' bodies.
+     */
+    private static HttpServer fakeEndpoint(String answer, List<String> bodies) throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            bodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            byte[] body = ("{\"id\":\"c1\",\"object\":\"chat.completion\",\"created\":1,\"model\":\"m\","
+                    + "\"choices\":[{\"index\":0,\"finish_reason\":\"stop\",\"message\":{\"role\":\"assistant\","
+                    + "\"content\":\"" + answer + "\"}}],\"usage\":{\"prompt_tokens\":1,\"completion_tokens\":1,"
+                    + "\"total_tokens\":2}}").getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(body);
+            }
+        });
+        server.start();
+        return server;
+    }
+
+    /** Writes the story with the fake endpoint's address in place of {@code %%URL%%}. */
+    private Path storyFor(String story, HttpServer server) throws IOException {
+        String text = Files.readString(STORIES.resolve(story))
+                .replace("%%URL%%", "http://127.0.0.1:" + server.getAddress().getPort());
+        Path file = storyDir.resolve(story);
+        Files.writeString(file, text);
+        return file;
     }
 
     /** Plays a command (empty: show the scene) and returns the turn's payload as text. */
@@ -111,7 +154,7 @@ class OpenAiStoryTest {
 
         assertNotNull(pack);
         assertEquals("oai", pack.getPrefix());
-        for (String tag : List.of("persona", "provider", "config", "reset-model-info")) {
+        for (String tag : List.of("persona", "provider", "config", "reset-model-info", "reply")) {
             assertNotNull(pack.getTag(tag), tag);
         }
     }
@@ -134,6 +177,43 @@ class OpenAiStoryTest {
         String turn = play("");
         assertTrue(turn.contains("CLERK: OK_STREAMING"), turn);
         assertTrue(turn.contains("BROKEN: ERROR"), turn);
+    }
+
+    // ---- replies ----
+
+    @Test
+    @DisplayName("<oai-reply> in a description shows the endpoint's answer, sent with guideline, persona and fence")
+    void replyInDescription() throws IOException {
+        List<String> bodies = new CopyOnWriteArrayList<>();
+        HttpServer server = fakeEndpoint("Good evening, I am the butler.", bodies);
+        try {
+            loadFile(storyFor("reply.xml", server));
+
+            String turn = play("");
+            assertTrue(turn.contains("REPLY: Good evening, I am the butler."), turn);
+            assertFalse(bodies.isEmpty(), "precondition: the endpoint was asked");
+            String body = bodies.getLast();
+            assertTrue(body.contains("Do not use markdown.; You are a butler."), body);
+            assertTrue(body.contains("<<<INPUT "), body);
+            assertTrue(body.contains("Who are you?"), body);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    @DisplayName("<oai-reply receiver> in an action stores the answer silently; the story shows it itself")
+    void replyInActionWithReceiver() throws IOException {
+        HttpServer server = fakeEndpoint("A long hall.", new CopyOnWriteArrayList<>());
+        try {
+            loadFile(storyFor("reply.xml", server));
+            play("");
+
+            String turn = play("ask");
+            assertTrue(turn.contains("STORED: A long hall. (SUCCESS)"), turn);
+        } finally {
+            server.stop(0);
+        }
     }
 
     // ---- persona ----

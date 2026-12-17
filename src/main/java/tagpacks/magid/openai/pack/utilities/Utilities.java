@@ -71,6 +71,19 @@ public final class Utilities {
         }
     }
 
+    // ─── personas ───────────────────────────────────────────────────────────
+
+    /**
+     * The rule of a persona, as {@code <oai-persona>} (or the Ollama pack's {@code <olla-persona>}) defined it.
+     *
+     * @param ctx       the tag's context
+     * @param personaId the persona's id, e.g. {@code butler}
+     * @return the rule, read from the reference {@code ^ai-persona/<id>}; {@code ""} if it isn't defined
+     */
+    public static String getPersonaRule(TagContext ctx, String personaId) {
+        return ctx.symbols().getString(Constants.PERSONA_PREFIX + personaId);
+    }
+
     // ─── where a model lives ────────────────────────────────────────────────
 
     /**

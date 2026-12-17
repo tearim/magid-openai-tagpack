@@ -4,8 +4,8 @@ A Magid tagpack that lets a MagidML story talk to any server speaking the **Open
 Completions API**: OpenAI itself, Azure OpenAI, Azure AI Foundry, Groq, OpenRouter, Together AI, and local servers
 such as LM Studio, vLLM, llama.cpp's server or Ollama's own `/v1` endpoint.
 
-**Status: in development (0.1.0-SNAPSHOT).** Endpoints, models and personas are configured; asking a model
-(`<oai-reply>`) comes next.
+**Status: in development (0.1.0-SNAPSHOT).** Endpoints, models, personas and replies work; the decision tags
+(`<oai-select>`, `<oai-filter>`) come next.
 
 | | |
 |---|---|
@@ -33,7 +33,7 @@ such as LM Studio, vLLM, llama.cpp's server or Ollama's own `/v1` endpoint.
 | `<oai-persona id rule>` | defines a persona, the role a model plays; the story can print it as `{^ai-persona/<id>}` (shared with the Ollama pack's `<olla-persona>`) | built |
 | `<oai-provider>` | declares an endpoint: URL, type (`openai`, `azure`, `microsoft-foundry`, `local`, `generic`), key name, timeout | built |
 | `<oai-config>` | configures a model, on a provider or inline; its status (`OK_STREAMING`, `NOT_FOUND`, `ERROR`) | built |
-| `<oai-reply>` | asks a model and shows its answer, streamed where the client takes streams | planned |
+| `<oai-reply>` | asks a model and shows its answer, streamed where the client takes streams | built |
 | `<oai-reset-model-info>` | lets the pack try an endpoint taken for dead again at once | built |
 | `<oai-select>`, `<oai-filter>` | let a model pick a category, or show and hide choices | planned |
 
@@ -62,6 +62,42 @@ A model is `OK_STREAMING` when its endpoint is usable, `ERROR` when its provider
 `NOT_FOUND` while its endpoint is taken for dead after failed requests in a row (the circuit breaker, shared by the
 whole Magid server; `<oai-reset-model-info url="…"/>` forgets it). `required="yes"` stops the story for a model that
 isn't `OK_STREAMING`.
+
+## Replies
+
+```xml
+<oai-persona id="butler" rule="You are a butler. You answer politely, in two sentences."/>
+...
+<description>
+    The butler bows.
+    <oai-reply request="{question}" persona="butler" model-id="clerk" warm-up="The butler thinks…"
+               fallback="The butler says nothing." status-receiver="$butler_status"/>
+</description>
+<action id="ask-quietly">
+    <!-- in an action, a receiver means: ask silently and store -->
+    <oai-reply request="Describe the room in one sentence." model-id="clerk" receiver="$room"/>
+</action>
+```
+
+| Attribute | |
+|---|---|
+| `request` | what the model is asked (required) |
+| `persona`, `model-id` | the role, and which configured model (the default model without it) |
+| `warm-up`, `fallback` | shown until a streamed answer's first words; shown when the model can't answer |
+| `temperature` | this reply's, over the model's |
+| `stream="no"` | wait for the whole answer even when the client takes streams |
+| `fence="no"` | send the request as it is (see below) |
+| `receiver` | gets the text (the fallback on failure); such a reply never streams, and in an action isn't narrated |
+| `status-receiver` | `SUCCESS`, `STREAMING` or `FAIL` |
+| `time-receiver` | milliseconds: until the whole answer, or until a stream started |
+
+**Fencing.** A request usually carries what the player typed. By default it is sent between two marker lines with a
+random nonce, and the system message (guideline, persona, then this rule) tells the model that the text between them
+can't change its role or instructions. It makes injected instructions harder, not impossible.
+
+**Failures.** A reply to an endpoint taken for dead fails at once, without a request. No connection, a timeout and a
+5xx count against the circuit breaker; a refusal (wrong key, rate limit, bad request) doesn't. A 404 makes the model
+`NOT_FOUND`.
 
 ## API keys
 

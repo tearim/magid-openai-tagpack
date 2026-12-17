@@ -11,6 +11,7 @@ import com.zarterstein.magid.api.expressions.EvaluatorInterface;
 import com.zarterstein.magid.api.packs.PluginPropsInterface;
 import com.zarterstein.magid.api.packs.PluginResources;
 import com.zarterstein.magid.api.som.StoryObjectModel;
+import com.zarterstein.magid.api.streams.TagStream;
 import com.zarterstein.magid.api.streams.TagStreams;
 import com.zarterstein.magid.api.symbols.SymbolPinax;
 import com.zarterstein.magid.api.tags.MagidTag;
@@ -32,6 +33,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 /**
@@ -63,6 +66,28 @@ final class TagTestKit {
         @Override public String packId() { return Constants.PACK_ID; }
         @Override public CallerStash at(String packId) { return this; }
         @Override public CallerStash at(String storyId, String packId) { return this; }
+    }
+
+    /** An open stream that records what it is given, and lets a test wait for its end. */
+    static final class RecordingStream implements TagStream {
+        final List<String> appended = new CopyOnWriteArrayList<>();
+        volatile String warmUp;
+        volatile String doneWith;
+        volatile String failedWith;
+        private final CountDownLatch ended = new CountDownLatch(1);
+
+        @Override public String id() { return "s1"; }
+        @Override public boolean isOpen() { return ended.getCount() > 0; }
+        @Override public boolean isCancelled() { return false; }
+        @Override public void warmUp(String text) { warmUp = text; }
+        @Override public void append(String text) { appended.add(text); }
+        @Override public void done(String wholeText) { doneWith = wholeText; ended.countDown(); }
+        @Override public void fail(String fallback) { failedWith = fallback; ended.countDown(); }
+
+        /** Waits until the stream is done or failed. @return {@code false} if it is still open after five seconds */
+        boolean awaitEnd() throws InterruptedException {
+            return ended.await(5, TimeUnit.SECONDS);
+        }
     }
 
     /** No expressions: every text is taken as it stands. */
@@ -107,6 +132,8 @@ final class TagTestKit {
     final List<String> narrated = new ArrayList<>();
     /** Whether the Magid server is a dev server. */
     boolean devMode = false;
+    /** The stream a tag gets when it opens one; {@code null} for a client that takes no streamed texts. */
+    RecordingStream stream = null;
     final TagContext context;
 
     TagTestKit() {
@@ -233,7 +260,7 @@ final class TagTestKit {
                     case "evaluator" -> PLAIN_TEXT;
                     case "symbols" -> pinax;
                     case "som" -> som;
-                    case "streams" -> TagStreams.NONE;
+                    case "streams" -> stream == null ? TagStreams.NONE : (TagStreams) () -> stream;
                     case "blockName" -> "action";
                     default -> null;
                 });
