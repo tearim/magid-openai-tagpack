@@ -31,7 +31,7 @@ import java.util.Map;
 import java.util.logging.Logger;
 
 /**
- * {@code <oai-reply>}: asks a model configured by {@code <oai-config>} and shows its answer.
+ * {@code <oai-reply>}: asks a model configured by {@code <oai-cfg>} and shows its answer.
  * <pre>{@code
  * <oai-persona id="butler" rule="You are a butler. You answer politely, in two sentences."/>
  * ...
@@ -44,14 +44,14 @@ import java.util.logging.Logger;
  *   <li>{@code request}: what the model is asked (required);</li>
  *   <li>{@code persona}: the id of a persona ({@code <oai-persona>}), the role the model answers in; an undefined one
  *   is logged, and the model answers without a role;</li>
- *   <li>{@code model-id}: the {@code id} of an {@code <oai-config>}; without it, the default model. A model that was
+ *   <li>{@code model-id}: the {@code id} of an {@code <oai-cfg>}; without it, the default model. A model that was
  *   never configured stops the story;</li>
  *   <li>{@code warm-up}: what a streamed reply shows until the model's first words;</li>
  *   <li>{@code fallback}: what the reply shows if the model can't answer (it isn't usable, its endpoint is unreachable
  *   or taken for dead, it times out or refuses, its answer is empty or cut off); without it, nothing. The error goes
  *   to the log;</li>
  *   <li>{@code temperature}: how freely this reply is worded, a number from 0 up; without it, or with a value that
- *   isn't such a number (logged), the model's ({@code <oai-config>});</li>
+ *   isn't such a number (logged), the model's ({@code <oai-cfg>});</li>
  *   <li>{@code stream="no"}: wait for the whole answer even when the client takes streamed texts;</li>
  *   <li>{@code fence="no"}: send the request as it is (see "Fencing" below);</li>
  *   <li>{@code receiver}: a symbol that gets the reply's text (the fallback when it fails). A reply with a receiver
@@ -70,7 +70,7 @@ import java.util.logging.Logger;
  * again.
  * </p>
  * <p>
- * <b>The messages.</b> The system message is the model's {@code guideline} ({@code <oai-config>}), then the persona's
+ * <b>The messages.</b> The system message is the model's {@code guideline} ({@code <oai-cfg>}), then the persona's
  * rule, then, for a fenced request, the fence's rule; the request is the user message.
  * </p>
  * <p>
@@ -103,7 +103,7 @@ public class ReplyTag extends MagidTag {
      * Asks the model and returns its answer as the text.
      *
      * @return the model's answer, joining the text before it; the {@code fallback} if the model can't answer
-     * @throws BadTagAttributeException if no {@code <oai-config>} set up the model {@code model-id} names
+     * @throws BadTagAttributeException if no {@code <oai-cfg>} set up the model {@code model-id} names
      * @throws TagException             if {@code request} is missing, or there is no {@code model-id} and no default
      *                                  model was set up
      */
@@ -231,7 +231,7 @@ public class ReplyTag extends MagidTag {
             logger.warning("<" + element.name() + ">: temperature `" + temperatureText
                     + "` is not a number from 0 up, so the reply is asked at the model's temperature.");
         }
-        // the model's own settings (<oai-config>) stay; only a temperature given here replaces the model's
+        // the model's own settings (<oai-cfg>) stay; only a temperature given here replaces the model's
         return ChatRequest.builder()
                 .messages(messages)
                 .parameters(ChatRequestParameters.builder().temperature(temperature).build())

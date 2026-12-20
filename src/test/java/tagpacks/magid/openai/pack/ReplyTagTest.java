@@ -53,7 +53,7 @@ class ReplyTagTest {
     private void configure(String... pairs) {
         Map<String, String> attributes = attrs("type", "local", "url", kit.url() + "/v1", "model", "m", "max-retries", "0");
         attributes.putAll(attrs(pairs));
-        kit.run(new ConfigTag(), TagTestKit.element("oai-config", attributes));
+        kit.run(new ConfigTag(), TagTestKit.element("oai-cfg", attributes));
     }
 
     /** Runs {@code <oai-reply>} as in a description and returns its text. */
@@ -343,7 +343,7 @@ class ReplyTagTest {
         @Test
         @DisplayName("A model that isn't usable (ERROR): the fallback, no request")
         void unusableModel() {
-            kit.run(new ConfigTag(), TagTestKit.element("oai-config", attrs("type", "generic", "model", "m")));
+            kit.run(new ConfigTag(), TagTestKit.element("oai-cfg", attrs("type", "generic", "model", "m")));
 
             assertEquals("Silence.", reply("request", "Hi", "fallback", "Silence.", "status-receiver", "$how"));
             assertEquals("FAIL", kit.symbols.get("$how"));
@@ -356,7 +356,7 @@ class ReplyTagTest {
     class AuthorErrors {
 
         @Test
-        @DisplayName("A model-id no <oai-config> set up stops the story")
+        @DisplayName("A model-id no <oai-cfg> set up stops the story")
         void unknownModelId() {
             configure();
 

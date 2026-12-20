@@ -154,7 +154,7 @@ class OpenAiStoryTest {
 
         assertNotNull(pack);
         assertEquals("oai", pack.getPrefix());
-        for (String tag : List.of("persona", "provider", "config", "reset-model-info", "reply", "select",
+        for (String tag : List.of("persona", "provider", "cfg", "reset-model-info", "reply", "select",
                 "filter")) {
             assertNotNull(pack.getTag(tag), tag);
         }
@@ -171,9 +171,19 @@ class OpenAiStoryTest {
     // ---- providers and models ----
 
     @Test
-    @DisplayName("<oai-provider> and <oai-config> in on-entry: a usable model is OK_STREAMING, one without url ERROR")
+    @DisplayName("<oai-provider> and <oai-cfg> in on-entry: a usable model is OK_STREAMING, one without url ERROR")
     void providerAndConfig() {
         load("config.xml");
+
+        String turn = play("");
+        assertTrue(turn.contains("CLERK: OK_STREAMING"), turn);
+        assertTrue(turn.contains("BROKEN: ERROR"), turn);
+    }
+
+    @Test
+    @DisplayName("Without a prefix (as=\"none\"), <cfg> configures a model beside the story's own <config>")
+    void configWithoutPrefix() {
+        load("no-prefix.xml");
 
         String turn = play("");
         assertTrue(turn.contains("CLERK: OK_STREAMING"), turn);

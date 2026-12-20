@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * {@code <oai-config>}: the status it sets, where it keeps the models, and the requests those models send to the fake
+ * {@code <oai-cfg>}: the status it sets, where it keeps the models, and the requests those models send to the fake
  * endpoint: their path, query, headers and model name, for each type of endpoint.
  *
  * @author Mark-Marion Gondelman (Orchestration)
@@ -44,9 +44,9 @@ class ConfigTagTest {
         ServerWideConfig.forgetEndpoints();
     }
 
-    /** Runs {@code <oai-config>} with these attributes and returns the model's status. */
+    /** Runs {@code <oai-cfg>} with these attributes and returns the model's status. */
     private String configure(Map<String, String> attributes) {
-        kit.run(new ConfigTag(), TagTestKit.element("oai-config", attributes));
+        kit.run(new ConfigTag(), TagTestKit.element("oai-cfg", attributes));
         return Utilities.getModelAttribute(kit.context, attributes.getOrDefault("id", ""), Constants.STATUS_ATTR);
     }
 

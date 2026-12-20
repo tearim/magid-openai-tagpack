@@ -66,7 +66,7 @@ import java.util.regex.Pattern;
  *   <li>{@code input}: the text to judge, usually what the player typed;</li>
  *   <li>{@code rule}: what the model is to decide, in plain words; or an {@code <oai-rule>} child with the same text.
  *   One of the two, not both;</li>
- *   <li>{@code model-id}: the {@code id} of an {@code <oai-config>}; without it, the default model. A model that was
+ *   <li>{@code model-id}: the {@code id} of an {@code <oai-cfg>}; without it, the default model. A model that was
  *   never configured, one that isn't usable ({@code NOT_FOUND}, {@code ERROR}) or whose endpoint is taken for dead
  *   stops the story;</li>
  *   <li>{@code time-receiver}: a symbol that gets the call's time in whole milliseconds;</li>
@@ -489,7 +489,7 @@ public abstract class AbstractRuleBasedDecisionTag extends MagidTag {
      * Finds the model and builds the request: the two messages, the schema, a cold and short decoding. Sets
      * {@link #chatModel}, {@link #request}. Asks nothing.
      *
-     * @throws TagException if the model isn't where {@code <oai-config>} keeps it
+     * @throws TagException if the model isn't where {@code <oai-cfg>} keeps it
      */
     protected void buildChatRequest() {
         chatModel = Utilities.getModel(tagContext, modelId);

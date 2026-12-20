@@ -12,7 +12,7 @@ import java.util.logging.Logger;
 
 /**
  * {@code <oai-provider id="…" [url="…"] [type="…"] [api-key="…"] [api-version="…"] [deployment="…"] [timeout="…"]
- * [max-retries="…"]/>}: declares an endpoint that {@code <oai-config provider="…">} models use.
+ * [max-retries="…"]/>}: declares an endpoint that {@code <oai-cfg provider="…">} models use.
  * <pre>{@code
  * <oai-provider id="openai-prod" api-key="openai-main" timeout="30s"/>
  * <oai-provider id="azure-east" type="azure" url="https://my-company.openai.azure.com" api-key="azure-main"/>

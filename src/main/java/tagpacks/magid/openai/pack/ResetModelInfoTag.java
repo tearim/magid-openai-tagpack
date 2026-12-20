@@ -16,14 +16,14 @@ import java.util.logging.Logger;
  * <pre>{@code
  * <action id="try-again">
  *     <oai-reset-model-info url="https://api.openai.com/v1"/>
- *     <oai-config provider="openai-prod" model="gpt-4o-mini" id="clerk"/>
+ *     <oai-cfg provider="openai-prod" model="gpt-4o-mini" id="clerk"/>
  * </action>
  * }</pre>
  * <ul>
  *   <li>{@code url}: the endpoint, as its provider's {@code url} is written (a trailing {@code /} doesn't matter);
  *   without it, the tag logs a warning and does nothing.</li>
  * </ul>
- * It renews only what the pack knows about the endpoint: run the model's {@code <oai-config>} again after it, as
+ * It renews only what the pack knows about the endpoint: run the model's {@code <oai-cfg>} again after it, as
  * above, or the model keeps its old status. It runs in an action or {@code <on-entry>} and prints nothing.
  *
  * @author Mark-Marion Gondelman (Creator, Code)

@@ -55,7 +55,7 @@ class SelectTagTest {
     private void configure(String... pairs) {
         Map<String, String> attributes = attrs("type", "local", "url", kit.url() + "/v1", "model", "m", "max-retries", "0");
         attributes.putAll(attrs(pairs));
-        kit.run(new ConfigTag(), TagTestKit.element("oai-config", attributes));
+        kit.run(new ConfigTag(), TagTestKit.element("oai-cfg", attributes));
     }
 
     private static TagElement option(String value, String when, String... more) {

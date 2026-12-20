@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The pack in the engine (OpenAiStoryTest): <oai-provider> and <oai-config> in on-entry; the statuses come back
+<!-- The pack in the engine (OpenAiStoryTest): <oai-provider> and <oai-cfg> in on-entry; the statuses come back
      through receiver. Nothing is sent: configuring asks no endpoint. -->
 <game>
     <config>
@@ -13,8 +13,8 @@
         <scene name="start" initial="true">
             <on-entry>
                 <oai-provider id="lm" type="local" url="http://127.0.0.1:9/v1" timeout="2s" />
-                <oai-config provider="lm" model="qwen" id="clerk" receiver="$clerk_status" />
-                <oai-config type="generic" model="m" id="broken" receiver="$broken_status" />
+                <oai-cfg provider="lm" model="qwen" id="clerk" receiver="$clerk_status" />
+                <oai-cfg type="generic" model="m" id="broken" receiver="$broken_status" />
             </on-entry>
             <description>
                 CLERK: {clerk_status}<br />

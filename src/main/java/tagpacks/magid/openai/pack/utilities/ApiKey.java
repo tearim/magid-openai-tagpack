@@ -9,7 +9,7 @@ import java.util.Set;
 import java.util.logging.Logger;
 
 /**
- * The API key of an {@code <oai-provider>} (or of an {@code <oai-config>} with an inline endpoint): finds the key its
+ * The API key of an {@code <oai-provider>} (or of an {@code <oai-cfg>} with an inline endpoint): finds the key its
  * {@code api-key} attribute names, and checks that it may be sent to the tag's {@code url}.
  * <pre>{@code
  * MAGID_PLUGIN_MAGID__OPENAI__PACK_GROQ__KEY=api.groq.com;gsk_...      (the server's environment)

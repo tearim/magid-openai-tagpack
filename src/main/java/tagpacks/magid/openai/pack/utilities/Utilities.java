@@ -22,7 +22,7 @@ import java.util.Locale;
  *   {@link #parseDuration}, {@link #parseTemperature}.</li>
  * </ul>
  * <p>
- * <b>Where models live.</b> {@code <oai-config>} keeps a model in the session's stash ({@code stash-in="story"}, the
+ * <b>Where models live.</b> {@code <oai-cfg>} keeps a model in the session's stash ({@code stash-in="story"}, the
  * default) or in the caller's ({@code stash-in="caller"}); its settings always live in the session's, because the
  * caller's stash follows the user into other stories, and what one story finds out about a model mustn't change
  * another.
@@ -218,7 +218,7 @@ public final class Utilities {
      * @param ctx       the tag's context
      * @param modelId   a model id, as for {@link #getModel}; a prefix doesn't matter
      * @param attribute the setting, e.g. {@link Constants#GUIDELINE_ATTR}
-     * @return the setting, from the session's stash; {@code ""} if it isn't set (no {@code <oai-config>} with this id
+     * @return the setting, from the session's stash; {@code ""} if it isn't set (no {@code <oai-cfg>} with this id
      *         has run in this session)
      */
     public static String getModelAttribute(TagContext ctx, String modelId, String attribute) {
@@ -234,7 +234,7 @@ public final class Utilities {
      * @param ctx     the tag's context
      * @param element the tag's element, for the error
      * @param modelId a model id, as for {@link #getModel}
-     * @return the model's status, as {@code <oai-config>} left it
+     * @return the model's status, as {@code <oai-cfg>} left it
      * @throws TagException if no model is configured with this id ({@link #noModelConfigured})
      */
     public static Constants.ModelStatus requireModelStatus(TagContext ctx, TagElement element, String modelId) {
@@ -246,7 +246,7 @@ public final class Utilities {
     }
 
     /**
-     * The error for a tag whose model isn't configured: no status, or no model where {@code <oai-config>} keeps it
+     * The error for a tag whose model isn't configured: no status, or no model where {@code <oai-cfg>} keeps it
      * (e.g. a model in the caller's stash, configured in another session).
      *
      * @param element the tag's element
@@ -257,8 +257,8 @@ public final class Utilities {
     public static TagException noModelConfigured(TagElement element, String modelId) {
         return element.hasAttribute("model-id")
                 ? new BadTagAttributeException(element, "model-id",
-                        "no model is configured with this id; configure it with <oai-config id=\"" + modelId + "\" …>")
-                : new TagException("`" + element.name() + "`: no model is configured. Configure one with `<oai-config>`.",
+                        "no model is configured with this id; configure it with <oai-cfg id=\"" + modelId + "\" …>")
+                : new TagException("`" + element.name() + "`: no model is configured. Configure one with `<oai-cfg>`.",
                         element);
     }
 

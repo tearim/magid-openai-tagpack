@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The pack in the engine without a prefix (OpenAiStoryTest): <provider> and <cfg> in on-entry, beside the story's
+     own <config>. Nothing is sent: configuring asks no endpoint. -->
+<game>
+    <config>
+        <story-name>OpenAI pack: no prefix</story-name>
+        <extend with="magid-openai-pack" as="none" />
+    </config>
+    <actors>
+        <actor name="You" id="player" />
+    </actors>
+    <scenes>
+        <scene name="start" initial="true">
+            <on-entry>
+                <provider id="lm" type="local" url="http://127.0.0.1:9/v1" timeout="2s" />
+                <cfg provider="lm" model="qwen" id="clerk" receiver="$clerk_status" />
+                <cfg type="generic" model="m" id="broken" receiver="$broken_status" />
+            </on-entry>
+            <description>
+                CLERK: {clerk_status}<br />
+                BROKEN: {broken_status}
+            </description>
+        </scene>
+    </scenes>
+    <endings>
+        <ending><description>The end.</description></ending>
+        <victory><description>Victory.</description></victory>
+        <death><description>Death.</description></death>
+    </endings>
+</game>

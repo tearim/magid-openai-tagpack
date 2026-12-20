@@ -18,15 +18,15 @@ import java.util.Map;
 import java.util.logging.Logger;
 
 /**
- * {@code <oai-config model="…" [provider="…"] [id="…"] [deployment="…"] [guideline="…"] [temperature="…"]
+ * {@code <oai-cfg model="…" [provider="…"] [id="…"] [deployment="…"] [guideline="…"] [temperature="…"]
  * [reasoning-effort="…"] [stash-in="story|caller"] [required="yes|no"] [receiver="…"]/>}: configures a model on an endpoint and keeps it
  * (a chat model and its streaming twin) where the other tags find it ({@link Utilities}).
  * <pre>{@code
  * <oai-provider id="openai-prod" api-key="openai-main"/>
- * <oai-config provider="openai-prod" model="gpt-4o-mini" id="clerk" guideline="Do not use markdown."/>
+ * <oai-cfg provider="openai-prod" model="gpt-4o-mini" id="clerk" guideline="Do not use markdown."/>
  *
  * <!-- the same without a provider: the endpoint inline -->
- * <oai-config url="https://api.groq.com/openai/v1" type="generic" api-key="groq-key" model="llama-3.1-8b-instant"/>
+ * <oai-cfg url="https://api.groq.com/openai/v1" type="generic" api-key="groq-key" model="llama-3.1-8b-instant"/>
  * }</pre>
  * <ul>
  *   <li>{@code model}: the model's name at the endpoint, e.g. {@code gpt-4o-mini} (required);</li>
@@ -73,7 +73,7 @@ import java.util.logging.Logger;
  * @author Refactoring: Claude Code (human-supervised agentic refactoring: adapted from magid-ollama-pack for
  *         OpenAI-compatible endpoints and providers)
  */
-@MagidXmlTag(target = "config", types = {SemanticType.DYNAMIC_GENERATOR})
+@MagidXmlTag(target = "cfg", types = {SemanticType.DYNAMIC_GENERATOR})
 public class ConfigTag extends MagidTag {
     private static final Logger logger = Logger.getLogger(ConfigTag.class.getName());
 

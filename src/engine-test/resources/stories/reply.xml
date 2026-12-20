@@ -14,7 +14,7 @@
             <on-entry>
                 <declare var="question" value="Who are you?" />
                 <oai-provider id="fake" type="local" url="%%URL%%/v1" max-retries="0" timeout="5s" />
-                <oai-config provider="fake" model="m" guideline="Do not use markdown." />
+                <oai-cfg provider="fake" model="m" guideline="Do not use markdown." />
                 <oai-persona id="butler" rule="You are a butler." />
             </on-entry>
             <description>

@@ -29,9 +29,9 @@
                 <!-- Groq: MAGID_PLUGIN_MAGID__OPENAI__PACK_GROQ__KEY=api.groq.com;gsk_...
                 <oai-provider id="house" type="generic" url="https://api.groq.com/openai/v1" api-key="groq-key"/> -->
 
-                <oai-config provider="house" model="qwen3.5:4b" id="butler" receiver="$butler_status"
-                            guideline="Answer in plain text, without markdown, in at most three sentences."
-                            reasoning-effort="none"/>
+                <oai-cfg provider="house" model="qwen3.5:4b" id="butler" receiver="$butler_status"
+                         guideline="Answer in plain text, without markdown, in at most three sentences."
+                         reasoning-effort="none"/>
                 <!-- reasoning-effort="none": qwen3.5 thinks before it answers, which takes half a minute locally;
                      leave it out for a model that doesn't reason, or for OpenAI's older models -->
                 <!-- with OpenAI: model="gpt-4o-mini"; with Azure: your deployment's name; with Groq: llama-3.1-8b-instant -->

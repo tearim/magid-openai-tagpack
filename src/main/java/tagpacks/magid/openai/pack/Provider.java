@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.logging.Logger;
 
 /**
- * An endpoint, as {@code <oai-provider>} declares it (or {@code <oai-config>} inline): where requests go, with which
+ * An endpoint, as {@code <oai-provider>} declares it (or {@code <oai-cfg>} inline): where requests go, with which
  * key, how long they may take and how often a failed one is sent again. Several models may share one provider.
  * <p>
  * <b>How requests are addressed</b> ({@link #baseUrl}, {@link #queryParams}, {@link #modelName}): requests go to
@@ -36,7 +36,7 @@ import java.util.logging.Logger;
  * so does every problem with the API key ({@link ApiKey#resolve}), before anything is sent.
  * </p>
  *
- * @param id         the provider's id; empty for an inline provider of an {@code <oai-config>}
+ * @param id         the provider's id; empty for an inline provider of an {@code <oai-cfg>}
  * @param type       what the endpoint is
  * @param url        the endpoint's URL as written, without a trailing {@code /}; the circuit breaker knows the
  *                   endpoint by it ({@link ServerWideConfig}); empty if it is missing
@@ -57,7 +57,7 @@ public record Provider(String id, ProviderType type, String url, String problem,
     /** The URL of a provider of type {@code openai} without a {@code url}. */
     public static final String OPENAI_URL = "https://api.openai.com/v1";
 
-    /** The attributes that describe an endpoint: on an {@code <oai-provider>}, or inline on an {@code <oai-config>}. */
+    /** The attributes that describe an endpoint: on an {@code <oai-provider>}, or inline on an {@code <oai-cfg>}. */
     public static final String[] ENDPOINT_ATTRIBUTES = {"url", "type", "api-key", "api-version", "timeout", "max-retries"};
 
     /**
@@ -112,7 +112,7 @@ public record Provider(String id, ProviderType type, String url, String problem,
     /**
      * The deployment a model on this provider uses: the configuration's, else the provider's, else the model's name.
      *
-     * @param model            the model's name ({@code <oai-config model>})
+     * @param model            the model's name ({@code <oai-cfg model>})
      * @param configDeployment the configuration's {@code deployment}; empty if it has none
      */
     public String deploymentFor(String model, String configDeployment) {
@@ -123,7 +123,7 @@ public record Provider(String id, ProviderType type, String url, String problem,
     /**
      * The model's name in the requests: the deployment's for an Azure endpoint, the model's otherwise.
      *
-     * @param model            the model's name ({@code <oai-config model>})
+     * @param model            the model's name ({@code <oai-cfg model>})
      * @param configDeployment the configuration's {@code deployment}; empty if it has none
      */
     public String modelName(String model, String configDeployment) {
@@ -133,7 +133,7 @@ public record Provider(String id, ProviderType type, String url, String problem,
     /**
      * The base URL of a model's requests (they go to {@code <base URL>/chat/completions}).
      *
-     * @param model            the model's name ({@code <oai-config model>})
+     * @param model            the model's name ({@code <oai-cfg model>})
      * @param configDeployment the configuration's {@code deployment}; empty if it has none
      */
     public String baseUrl(String model, String configDeployment) {

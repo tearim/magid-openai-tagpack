@@ -15,11 +15,11 @@ public final class Constants {
     public static final String PACK_ID = "magid-openai-pack";
 
     /**
-     * What {@code <oai-config>} found out about a model, kept as its setting {@link #STATUS_ATTR} (by name) and given
-     * to the story through {@code <oai-config receiver="…">}. A model id with no status was never configured: the tags
+     * What {@code <oai-cfg>} found out about a model, kept as its setting {@link #STATUS_ATTR} (by name) and given
+     * to the story through {@code <oai-cfg receiver="…">}. A model id with no status was never configured: the tags
      * that ask a model stop the story for it. A configured model that can't answer ({@link #NOT_FOUND},
      * {@link #ERROR}) doesn't stop the story: its replies show their {@code fallback}, unless
-     * {@code <oai-config required>} stopped the story already.
+     * {@code <oai-cfg required>} stopped the story already.
      */
     public enum ModelStatus {
         /** The configuration is valid and the endpoint isn't taken for dead: the model may be asked, and may stream. */
@@ -32,9 +32,9 @@ public final class Constants {
 
     // ─── attributes ──────────────────────────────────────────────────────────
 
-    /** {@code temperature}: of {@code <oai-config>} (the model's) and of {@code <oai-reply>} (one reply's). */
+    /** {@code temperature}: of {@code <oai-cfg>} (the model's) and of {@code <oai-reply>} (one reply's). */
     public static final String TEMPERATURE_ATTR = "temperature";
-    /** The setting and the attribute of {@code <oai-config>}: what every request to the model is told first. */
+    /** The setting and the attribute of {@code <oai-cfg>}: what every request to the model is told first. */
     public static final String GUIDELINE_ATTR = "guideline";
     /** The setting that holds a model's {@link ModelStatus}, by name. */
     public static final String STATUS_ATTR = "status";
@@ -56,7 +56,7 @@ public final class Constants {
 
     /**
      * What {@code <oai-reply status-receiver="…">} gets: how this one reply went. Not the model's status (that is
-     * {@link ModelStatus}, from {@code <oai-config receiver>}).
+     * {@link ModelStatus}, from {@code <oai-cfg receiver>}).
      */
     public enum ReplyStatus {
         /** The whole answer arrived and is the reply's text. */

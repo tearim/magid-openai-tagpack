@@ -15,7 +15,7 @@
                 <declare var="verdict" value="none" />
                 <declare var="doors" value="none" />
                 <oai-provider id="fake" type="local" url="%%URL%%/v1" max-retries="0" timeout="5s" />
-                <oai-config provider="fake" model="m" id="judge" />
+                <oai-cfg provider="fake" model="m" id="judge" />
             </on-entry>
             <description>A guard at the gate.</description>
             <choice title="judge@Speak to the guard" action="judge" />

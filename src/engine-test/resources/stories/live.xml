@@ -12,9 +12,9 @@
         <scene name="start" initial="true">
             <on-entry>
                 <oai-provider id="live" type="%%TYPE%%" url="%%URL%%" %%KEY%% timeout="120s" max-retries="0" />
-                <oai-config provider="live" model="%%MODEL%%" receiver="$status" temperature="0"
-                            reasoning-effort="%%REASONING%%"
-                            guideline="Answer in plain text, in one short sentence." />
+                <oai-cfg provider="live" model="%%MODEL%%" receiver="$status" temperature="0"
+                         reasoning-effort="%%REASONING%%"
+                         guideline="Answer in plain text, in one short sentence." />
                 <oai-persona id="counter" rule="You only ever answer with digits." />
             </on-entry>
             <description>

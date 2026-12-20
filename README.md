@@ -32,7 +32,7 @@ such as LM Studio, vLLM, llama.cpp's server or Ollama's own `/v1` endpoint.
 |---|---|---|
 | `<oai-persona id rule>` | defines a persona, the role a model plays; the story can print it as `{^ai-persona/<id>}` (shared with the Ollama pack's `<olla-persona>`) | built |
 | `<oai-provider>` | declares an endpoint: URL, type (`openai`, `azure`, `microsoft-foundry`, `local`, `generic`), key name, timeout | built |
-| `<oai-config>` | configures a model, on a provider or inline; its status (`OK_STREAMING`, `NOT_FOUND`, `ERROR`) | built |
+| `<oai-cfg>` | configures a model, on a provider or inline; its status (`OK_STREAMING`, `NOT_FOUND`, `ERROR`) | built |
 | `<oai-reply>` | asks a model and shows its answer, streamed where the client takes streams | built |
 | `<oai-reset-model-info>` | lets the pack try an endpoint taken for dead again at once | built |
 | `<oai-select>` | a model reads the player's input and picks one of the author's options | built |
@@ -53,11 +53,11 @@ such as LM Studio, vLLM, llama.cpp's server or Ollama's own `/v1` endpoint.
 <!-- any other OpenAI-compatible endpoint -->
 <oai-provider id="groq" type="generic" url="https://api.groq.com/openai/v1" api-key="groq-key" timeout="10s"/>
 
-<oai-config provider="openai" model="gpt-4o-mini" id="clerk" guideline="Do not use markdown." receiver="$clerk"/>
+<oai-cfg provider="openai" model="gpt-4o-mini" id="clerk" guideline="Do not use markdown." receiver="$clerk"/>
 <!-- a reasoning model on Ollama: reasoning-effort="none" switches its thinking off (seconds instead of a minute) -->
-<oai-config provider="lm" model="qwen3.5:4b" id="quick" reasoning-effort="none"/>
+<oai-cfg provider="lm" model="qwen3.5:4b" id="quick" reasoning-effort="none"/>
 <!-- or inline, without a provider -->
-<oai-config type="local" url="http://localhost:11434/v1" model="qwen3.5:4b" id="judge"/>
+<oai-cfg type="local" url="http://localhost:11434/v1" model="qwen3.5:4b" id="judge"/>
 ```
 
 Configuring sends no request: an OpenAI-compatible endpoint can't say whether it has a model without spending one.
@@ -137,7 +137,7 @@ rule. The answers go into symbols; nothing is printed.
 - **The request:** the tag's prompt (`prompts/select.<model>.prompt.txt` or `.default.`, else built in) as the system
   message, the input fenced with a nonce as the user message, an answer bound to a JSON schema, temperature 0, seed 0,
   at most 256 tokens. OpenAI and Azure get the schema `strict`. A reasoning model reasons first: give its
-  `<oai-config>` `reasoning-effort="none"` (Ollama) or `"minimal"` (OpenAI), or the answer may be cut off.
+  `<oai-cfg>` `reasoning-effort="none"` (Ollama) or `"minimal"` (OpenAI), or the answer may be cut off.
 - **Debugging:** `debug-info="yes"` on a dev server logs the request, the time and the raw answer;
   `debug-receiver="$x"` gets the time and the raw answer.
 

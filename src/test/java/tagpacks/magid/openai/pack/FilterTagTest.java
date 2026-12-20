@@ -33,7 +33,7 @@ class FilterTagTest {
         // the current scene (hall): login hidden, wire shown; another scene (cellar): vault shown
         kit.scenes.put("hall", new HashMap<>(Map.of("login", true, "wire", false)));
         kit.scenes.put("cellar", new HashMap<>(Map.of("vault", false)));
-        kit.run(new ConfigTag(), TagTestKit.element("oai-config",
+        kit.run(new ConfigTag(), TagTestKit.element("oai-cfg",
                 attrs("type", "local", "url", kit.url() + "/v1", "model", "m", "max-retries", "0")));
     }
 
