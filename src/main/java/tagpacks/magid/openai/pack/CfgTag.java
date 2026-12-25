@@ -1,10 +1,12 @@
 package tagpacks.magid.openai.pack;
 
 import com.zarterstein.magid.api.tags.BadTagAttributeException;
+import com.zarterstein.magid.api.tags.MagidAttribute;
 import com.zarterstein.magid.api.tags.MagidTag;
 import com.zarterstein.magid.api.tags.MagidXmlTag;
 import com.zarterstein.magid.api.tags.MissingTagAttributeException;
 import com.zarterstein.magid.api.tags.SemanticType;
+import com.zarterstein.magid.api.tags.StoryNames;
 import com.zarterstein.magid.api.tags.TagElement;
 import com.zarterstein.magid.api.tags.TagException;
 import com.zarterstein.magid.api.tags.TagProcessorResult;
@@ -16,6 +18,17 @@ import tagpacks.magid.openai.pack.utilities.Utilities;
 
 import java.util.Map;
 import java.util.logging.Logger;
+
+import static com.zarterstein.magid.api.tags.AttributeRequired.SOMETIMES;
+import static com.zarterstein.magid.api.tags.AttributeRequired.YES;
+import static com.zarterstein.magid.api.tags.AttributeType.DECIMAL;
+import static com.zarterstein.magid.api.tags.AttributeType.DURATION;
+import static com.zarterstein.magid.api.tags.AttributeType.INTEGER;
+import static com.zarterstein.magid.api.tags.AttributeType.ONE_OF;
+import static com.zarterstein.magid.api.tags.AttributeType.SWITCH;
+import static com.zarterstein.magid.api.tags.AttributeType.URL;
+import static com.zarterstein.magid.api.tags.AttributeUse.DEFINES;
+import static com.zarterstein.magid.api.tags.AttributeUse.WRITES;
 
 /**
  * {@code <oai-cfg model="…" [provider="…"] [id="…"] [deployment="…"] [guideline="…"] [temperature="…"]
@@ -74,8 +87,36 @@ import java.util.logging.Logger;
  *         OpenAI-compatible endpoints and providers)
  */
 @MagidXmlTag(target = "cfg", types = {SemanticType.DYNAMIC_GENERATOR})
-public class ConfigTag extends MagidTag {
-    private static final Logger logger = Logger.getLogger(ConfigTag.class.getName());
+@MagidAttribute(name = "model", required = YES, description = "The model's name at the endpoint, e.g. gpt-4o-mini")
+@MagidAttribute(name = "provider", refersTo = "provider",
+                description = "The id of an <oai-provider>; without it, the endpoint is described on this tag")
+@MagidAttribute(name = "id", refersTo = "model", use = DEFINES,
+                description = "The name other tags use for this model; without it, the default model")
+@MagidAttribute(name = "deployment", description = "Azure only: the deployment's name; without it, the provider's")
+@MagidAttribute(name = "guideline", description = "What every request to this model is told first")
+@MagidAttribute(name = "temperature", type = DECIMAL,
+                description = "How freely the model words its replies, from 0 up; without it, the endpoint's default")
+@MagidAttribute(name = "reasoning-effort",
+                description = "How much a reasoning model thinks before it answers, e.g. low, high or none")
+@MagidAttribute(name = "stash-in", type = ONE_OF, values = {"story", "caller"}, defaultValue = "story",
+                description = "Keep the model for this story, or for the player from session to session")
+@MagidAttribute(name = "required", type = SWITCH, defaultValue = "no",
+                description = "Stop the story if the model can't be used")
+@MagidAttribute(name = "receiver", refersTo = StoryNames.SYMBOL, use = WRITES, evaluated = false,
+                description = "A symbol that gets the model's status, e.g. OK_STREAMING or ERROR")
+@MagidAttribute(name = "type", type = ONE_OF, values = {"openai", "azure", "microsoft-foundry", "local", "generic"},
+                defaultValue = "openai", description = "Without provider: what kind of endpoint it is")
+@MagidAttribute(name = "url", required = SOMETIMES, type = URL,
+                description = "Without provider: the endpoint's address; needed for every type but openai")
+@MagidAttribute(name = "api-key", refersTo = StoryNames.SETTING,
+                description = "Without provider: the name of the server's setting that holds the key, never the key")
+@MagidAttribute(name = "api-version", description = "Without provider, Azure only: the dated API, e.g. 2024-10-21")
+@MagidAttribute(name = "timeout", type = DURATION,
+                description = "Without provider: how long one request may take, e.g. 30s, 500ms or 1m")
+@MagidAttribute(name = "max-retries", type = INTEGER,
+                description = "Without provider: how often a failed request is sent again")
+public class CfgTag extends MagidTag {
+    private static final Logger logger = Logger.getLogger(CfgTag.class.getName());
 
     /**
      * Finds or reads the endpoint, sets the model's status, and builds the model and its streaming twin when the

@@ -53,7 +53,7 @@ class ReplyTagTest {
     private void configure(String... pairs) {
         Map<String, String> attributes = attrs("type", "local", "url", kit.url() + "/v1", "model", "m", "max-retries", "0");
         attributes.putAll(attrs(pairs));
-        kit.run(new ConfigTag(), TagTestKit.element("oai-cfg", attributes));
+        kit.run(new CfgTag(), TagTestKit.element("oai-cfg", attributes));
     }
 
     /** Runs {@code <oai-reply>} as in a description and returns its text. */
@@ -117,6 +117,18 @@ class ReplyTagTest {
         }
 
         @Test
+        @DisplayName("fence follows Magid's yes/no rule: \"false\" sends the request as it is")
+        void unfencedByFalse() throws Exception {
+            configure();
+
+            reply("request", "Describe the hall.", "fence", "false");
+
+            JsonNode messages = messages();
+            assertEquals(1, messages.size(), messages.toString());
+            assertEquals("Describe the hall.", messages.get(0).path("content").asText());
+        }
+
+        @Test
         @DisplayName("An undefined persona: the model answers without a role")
         void undefinedPersona() throws Exception {
             configure("guideline", "No markdown.");
@@ -154,6 +166,16 @@ class ReplyTagTest {
             assertEquals("SUCCESS", kit.symbols.get("$how"));
             assertInstanceOf(Integer.class, kit.symbols.get("$ms"));
             assertTrue((Integer) kit.symbols.get("$ms") >= 0);
+        }
+
+        @Test
+        @DisplayName("stream follows Magid's yes/no rule: \"false\" waits for the whole answer")
+        void streamFalse() {
+            configure();
+            kit.stream = new TagTestKit.RecordingStream();
+
+            assertEquals("Hello.", reply("request", "Hi", "stream", "false", "status-receiver", "$how"));
+            assertEquals("SUCCESS", kit.symbols.get("$how"));
         }
 
         @Test
@@ -343,7 +365,7 @@ class ReplyTagTest {
         @Test
         @DisplayName("A model that isn't usable (ERROR): the fallback, no request")
         void unusableModel() {
-            kit.run(new ConfigTag(), TagTestKit.element("oai-cfg", attrs("type", "generic", "model", "m")));
+            kit.run(new CfgTag(), TagTestKit.element("oai-cfg", attrs("type", "generic", "model", "m")));
 
             assertEquals("Silence.", reply("request", "Hi", "fallback", "Silence.", "status-receiver", "$how"));
             assertEquals("FAIL", kit.symbols.get("$how"));

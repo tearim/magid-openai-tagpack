@@ -1,5 +1,6 @@
 package tagpacks.magid.openai.pack;
 
+import com.zarterstein.magid.api.tags.MagidAttribute;
 import com.zarterstein.magid.api.tags.MagidTag;
 import com.zarterstein.magid.api.tags.MagidXmlTag;
 import com.zarterstein.magid.api.tags.SemanticType;
@@ -8,6 +9,9 @@ import com.zarterstein.magid.api.tags.TagProcessorResult;
 
 import java.util.Map;
 import java.util.logging.Logger;
+
+import static com.zarterstein.magid.api.tags.AttributeRequired.YES;
+import static com.zarterstein.magid.api.tags.AttributeType.URL;
 
 /**
  * {@code <oai-reset-model-info url="…"/>}: forgets that an endpoint was taken for dead, so its next request is tried
@@ -30,6 +34,8 @@ import java.util.logging.Logger;
  * @author Refactoring: Claude Code (human-supervised agentic refactoring: adapted from magid-ollama-pack)
  */
 @MagidXmlTag(target = "reset-model-info", types = {SemanticType.DYNAMIC_GENERATOR})
+@MagidAttribute(name = "url", required = YES, type = URL,
+                description = "The endpoint whose dead or alive state the pack forgets")
 public class ResetModelInfoTag extends MagidTag {
     private static final Logger logger = Logger.getLogger(ResetModelInfoTag.class.getName());
 

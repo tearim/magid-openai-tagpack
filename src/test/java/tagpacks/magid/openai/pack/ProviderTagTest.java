@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * {@code <oai-provider>}: what it reads from its attributes and where it keeps the provider. How a provider's requests
- * are addressed is tested through the models built on it ({@link ConfigTagTest}).
+ * are addressed is tested through the models built on it ({@link CfgTagTest}).
  *
  * @author Mark-Marion Gondelman (Orchestration)
  * @author Code: Claude Code (human-supervised agentic implementation)

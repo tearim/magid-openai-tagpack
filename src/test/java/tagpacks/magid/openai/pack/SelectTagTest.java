@@ -55,7 +55,7 @@ class SelectTagTest {
     private void configure(String... pairs) {
         Map<String, String> attributes = attrs("type", "local", "url", kit.url() + "/v1", "model", "m", "max-retries", "0");
         attributes.putAll(attrs(pairs));
-        kit.run(new ConfigTag(), TagTestKit.element("oai-cfg", attributes));
+        kit.run(new CfgTag(), TagTestKit.element("oai-cfg", attributes));
     }
 
     private static TagElement option(String value, String when, String... more) {
@@ -193,6 +193,18 @@ class SelectTagTest {
             String system = body().path("messages").get(0).path("content").asText();
             assertTrue(system.contains("If none fits, choose: unsure."), system);
             assertEquals("unsure", kit.symbols.get("$verdict"));
+        }
+
+        @Test
+        @DisplayName("default follows Magid's yes/no rule: \"1\" makes the option the default")
+        void defaultOptionByOne() throws Exception {
+            configure();
+            kit.chatAnswer = "{\"category\":\"unsure\"}";
+
+            select(with(worthyOrNot(), option("unsure", "you can't tell", "default", "1")));
+
+            String system = body().path("messages").get(0).path("content").asText();
+            assertTrue(system.contains("If none fits, choose: unsure."), system);
         }
 
         @Test

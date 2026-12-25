@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Mark-Marion Gondelman (Orchestration)
  * @author Code: Claude Code (human-supervised agentic implementation)
  */
-class ConfigTagTest {
+class CfgTagTest {
 
     private final TagTestKit kit = new TagTestKit();
 
@@ -46,7 +46,7 @@ class ConfigTagTest {
 
     /** Runs {@code <oai-cfg>} with these attributes and returns the model's status. */
     private String configure(Map<String, String> attributes) {
-        kit.run(new ConfigTag(), TagTestKit.element("oai-cfg", attributes));
+        kit.run(new CfgTag(), TagTestKit.element("oai-cfg", attributes));
         return Utilities.getModelAttribute(kit.context, attributes.getOrDefault("id", ""), Constants.STATUS_ATTR);
     }
 

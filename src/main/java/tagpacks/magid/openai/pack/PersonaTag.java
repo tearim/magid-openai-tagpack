@@ -1,5 +1,6 @@
 package tagpacks.magid.openai.pack;
 
+import com.zarterstein.magid.api.tags.MagidAttribute;
 import com.zarterstein.magid.api.tags.MagidTag;
 import com.zarterstein.magid.api.tags.MagidXmlTag;
 import com.zarterstein.magid.api.tags.MissingTagAttributeException;
@@ -8,6 +9,9 @@ import com.zarterstein.magid.api.tags.TagElement;
 import com.zarterstein.magid.api.tags.TagProcessorResult;
 
 import java.util.Map;
+
+import static com.zarterstein.magid.api.tags.AttributeRequired.YES;
+import static com.zarterstein.magid.api.tags.AttributeUse.DEFINES;
 
 /**
  * {@code <oai-persona id="…" rule="…"/>}: defines a persona, the role a model plays when
@@ -32,6 +36,9 @@ import java.util.Map;
  * @author JavaDocs: Claude Code (Model: claude-opus-5-5)
  */
 @MagidXmlTag(target = "persona", types = {SemanticType.DYNAMIC_GENERATOR})
+@MagidAttribute(name = "id", required = YES, refersTo = "persona", use = DEFINES, evaluated = false,
+                description = "The persona's name, which <oai-reply persona> picks")
+@MagidAttribute(name = "rule", required = YES, description = "The role the model plays, in plain words")
 public class PersonaTag extends MagidTag {
 
     /**

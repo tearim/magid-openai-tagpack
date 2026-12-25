@@ -1,14 +1,24 @@
 package tagpacks.magid.openai.pack;
 
+import com.zarterstein.magid.api.tags.MagidAttribute;
 import com.zarterstein.magid.api.tags.MagidTag;
 import com.zarterstein.magid.api.tags.MagidXmlTag;
 import com.zarterstein.magid.api.tags.MissingTagAttributeException;
 import com.zarterstein.magid.api.tags.SemanticType;
+import com.zarterstein.magid.api.tags.StoryNames;
 import com.zarterstein.magid.api.tags.TagElement;
 import com.zarterstein.magid.api.tags.TagProcessorResult;
 
 import java.util.Map;
 import java.util.logging.Logger;
+
+import static com.zarterstein.magid.api.tags.AttributeRequired.SOMETIMES;
+import static com.zarterstein.magid.api.tags.AttributeRequired.YES;
+import static com.zarterstein.magid.api.tags.AttributeType.DURATION;
+import static com.zarterstein.magid.api.tags.AttributeType.INTEGER;
+import static com.zarterstein.magid.api.tags.AttributeType.ONE_OF;
+import static com.zarterstein.magid.api.tags.AttributeType.URL;
+import static com.zarterstein.magid.api.tags.AttributeUse.DEFINES;
 
 /**
  * {@code <oai-provider id="…" [url="…"] [type="…"] [api-key="…"] [api-version="…"] [deployment="…"] [timeout="…"]
@@ -46,6 +56,20 @@ import java.util.logging.Logger;
  * @author Code: Claude Code (human-supervised agentic implementation)
  */
 @MagidXmlTag(target = "provider", types = {SemanticType.DYNAMIC_GENERATOR})
+@MagidAttribute(name = "id", required = YES, refersTo = "provider", use = DEFINES,
+                description = "The name the models on this endpoint use, in <oai-cfg provider>")
+@MagidAttribute(name = "type", type = ONE_OF, values = {"openai", "azure", "microsoft-foundry", "local", "generic"},
+                defaultValue = "openai", description = "What kind of endpoint it is")
+@MagidAttribute(name = "url", required = SOMETIMES, type = URL,
+                description = "The endpoint's address; needed for every type but openai")
+@MagidAttribute(name = "api-key", refersTo = StoryNames.SETTING,
+                description = "The name of the server's setting that holds the key, never the key itself")
+@MagidAttribute(name = "api-version", description = "Azure only: the dated API, e.g. 2024-10-21")
+@MagidAttribute(name = "deployment", description = "Azure only: the deployment of the models that name none")
+@MagidAttribute(name = "timeout", type = DURATION,
+                description = "How long one request may take, e.g. 30s, 500ms or 1m; without it, the pack's setting")
+@MagidAttribute(name = "max-retries", type = INTEGER,
+                description = "How often a failed request is sent again; without it, the pack's setting")
 public class ProviderTag extends MagidTag {
     private static final Logger logger = Logger.getLogger(ProviderTag.class.getName());
 

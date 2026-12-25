@@ -2,10 +2,12 @@ package tagpacks.magid.openai.pack;
 
 import com.zarterstein.magid.api.streams.TagStream;
 import com.zarterstein.magid.api.tags.BadTagAttributeException;
+import com.zarterstein.magid.api.tags.MagidAttribute;
 import com.zarterstein.magid.api.tags.MagidTag;
 import com.zarterstein.magid.api.tags.MagidXmlTag;
 import com.zarterstein.magid.api.tags.Outcome;
 import com.zarterstein.magid.api.tags.SemanticType;
+import com.zarterstein.magid.api.tags.StoryNames;
 import com.zarterstein.magid.api.tags.TagElement;
 import com.zarterstein.magid.api.tags.TagException;
 import com.zarterstein.magid.api.tags.TagProcessorResult;
@@ -30,6 +32,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
 
+import static com.zarterstein.magid.api.tags.AttributeRequired.YES;
+import static com.zarterstein.magid.api.tags.AttributeType.DECIMAL;
+import static com.zarterstein.magid.api.tags.AttributeType.SWITCH;
+import static com.zarterstein.magid.api.tags.AttributeUse.WRITES;
+
 /**
  * {@code <oai-reply>}: asks a model configured by {@code <oai-cfg>} and shows its answer.
  * <pre>{@code
@@ -53,7 +60,8 @@ import java.util.logging.Logger;
  *   <li>{@code temperature}: how freely this reply is worded, a number from 0 up; without it, or with a value that
  *   isn't such a number (logged), the model's ({@code <oai-cfg>});</li>
  *   <li>{@code stream="no"}: wait for the whole answer even when the client takes streamed texts;</li>
- *   <li>{@code fence="no"}: send the request as it is (see "Fencing" below);</li>
+ *   <li>{@code fence="no"}: send the request as it is (see "Fencing" below). Both follow Magid's yes/no rule:
+ *   written, only {@code yes}, {@code true}, {@code 1} and {@code enabled} are on;</li>
  *   <li>{@code receiver}: a symbol that gets the reply's text (the fallback when it fails). A reply with a receiver
  *   never streams: the text must be known when the tag ends. In a description the reply still shows; in an action it
  *   isn't narrated: the action asks silently and stores, and the story shows the text where it likes;</li>
@@ -92,6 +100,25 @@ import java.util.logging.Logger;
  *         receivers, the fence and the circuit breaker)
  */
 @MagidXmlTag(target = "reply", types = {SemanticType.TEXT_GENERATOR, SemanticType.DYNAMIC_GENERATOR})
+@MagidAttribute(name = "request", required = YES, description = "What the model is asked")
+@MagidAttribute(name = "persona", refersTo = "persona",
+                description = "The id of an <oai-persona>: the role the model answers in")
+@MagidAttribute(name = "model-id", refersTo = "model",
+                description = "The id of the <oai-cfg> whose model answers; without it, the default model")
+@MagidAttribute(name = "warm-up", description = "What a streamed reply shows until the model's first words")
+@MagidAttribute(name = "fallback", description = "What the reply shows if the model can't answer; without it, nothing")
+@MagidAttribute(name = "temperature", type = DECIMAL,
+                description = "How freely this reply is worded, from 0 up; without it, the model's")
+@MagidAttribute(name = "stream", type = SWITCH, defaultValue = "yes",
+                description = "no: wait for the whole answer, even where the reader's client takes streamed texts")
+@MagidAttribute(name = "fence", type = SWITCH, defaultValue = "yes",
+                description = "no: send the request as written, for a request that holds no text of the player's")
+@MagidAttribute(name = "receiver", refersTo = StoryNames.SYMBOL, use = WRITES, evaluated = false,
+                description = "A symbol that gets the reply's text; in an action the reply is then not shown")
+@MagidAttribute(name = "status-receiver", refersTo = StoryNames.SYMBOL, use = WRITES, evaluated = false,
+                description = "A symbol that gets how the reply went: SUCCESS, STREAMING or FAIL")
+@MagidAttribute(name = "time-receiver", refersTo = StoryNames.SYMBOL, use = WRITES, evaluated = false,
+                description = "A symbol that gets how long the reply took, in milliseconds")
 public class ReplyTag extends MagidTag {
     private static final Logger logger = Logger.getLogger(ReplyTag.class.getName());
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -163,7 +190,7 @@ public class ReplyTag extends MagidTag {
         TagStream stream = null;
         try {
             // everything the stream's handler needs is read above: it runs on langchain4j's thread, apart from the story
-            boolean mayStream = !"no".equalsIgnoreCase(getAttributeAsString(Constants.STREAM_ATTR).strip())
+            boolean mayStream = (!element.hasAttribute(Constants.STREAM_ATTR) || tagContext.isEnabled(getAttributeAsString(Constants.STREAM_ATTR).strip()))
                     && !element.hasAttribute("receiver");
             StreamingChatModel streamingModel = mayStream ? Utilities.getStreamingModel(tagContext, modelId) : null;
             if (streamingModel != null) {
@@ -214,7 +241,7 @@ public class ReplyTag extends MagidTag {
         String guideline = Utilities.getModelAttribute(tagContext, modelId, Constants.GUIDELINE_ATTR).strip();
         String system = join(guideline, persona.strip());
         String userText = getAttributeAsString("request");
-        if (!"no".equalsIgnoreCase(getAttributeAsString(Constants.FENCE_ATTR).strip())) {
+        if ((!element.hasAttribute(Constants.FENCE_ATTR) || tagContext.isEnabled(getAttributeAsString(Constants.FENCE_ATTR).strip()))) {
             String nonce = HexFormat.of().formatHex(randomBytes());
             system = (system.isEmpty() ? "" : system + "\n\n") + Constants.REPLY_FENCE_RULE.replace("%%NONCE%%", nonce);
             userText = "<<<INPUT " + nonce + "\n" + userText + "\nINPUT " + nonce + ">>>";
