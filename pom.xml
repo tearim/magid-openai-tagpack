@@ -24,7 +24,7 @@
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <magid-api.version>0.1-SNAPSHOT</magid-api.version>
+        <magid-api.version>0.1.2</magid-api.version>
         <langchain4j.version>1.24.0</langchain4j.version>
         <!-- The engine the story tests run on (profile "engine") -->
         <magid.version>1.0-SNAPSHOT</magid.version>
